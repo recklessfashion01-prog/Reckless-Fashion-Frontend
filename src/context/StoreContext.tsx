@@ -1,0 +1,317 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { CartItem, AppNotification } from '../types/customer';
+import { Product, ProductSize } from '../types/product';
+import { Coupon } from '../types/coupon';
+import { storage, STORAGE_KEYS } from '../services/api';
+import { adminService } from '../services/adminService';
+import { mockNotifications } from '../data/mockAuditLogs';
+
+export interface ToastMessage {
+  id: string;
+  title: string;
+  message?: string;
+  type: 'success' | 'error' | 'info' | 'warning';
+}
+
+interface StoreContextType {
+  cart: CartItem[];
+  wishlist: string[];
+  notifications: AppNotification[];
+  unreadNotifsCount: number;
+  appliedCoupon: Coupon | null;
+  discountAmount: number;
+  isCartOpen: boolean;
+  quickViewProduct: Product | null;
+  toasts: ToastMessage[];
+  
+  // Cart calculations
+  subtotal: number;
+  shippingFee: number;
+  grandTotal: number;
+  freeShippingThreshold: number;
+  amountForFreeShipping: number;
+
+  // Actions
+  addToCart: (product: Product, colorName: string, colorHex: string, size: ProductSize, quantity?: number) => boolean;
+  updateCartQuantity: (itemId: string, newQuantity: number) => void;
+  removeFromCart: (itemId: string) => void;
+  clearCart: () => void;
+  openCart: () => void;
+  closeCart: () => void;
+  toggleCart: () => void;
+
+  toggleWishlist: (productId: string) => void;
+  isInWishlist: (productId: string) => boolean;
+
+  applyCoupon: (code: string) => Promise<{ success: boolean; message: string }>;
+  removeCoupon: () => void;
+
+  openQuickView: (product: Product) => void;
+  closeQuickView: () => void;
+
+  markNotificationAsRead: (id: string) => void;
+  addNotification: (notif: Omit<AppNotification, 'id' | 'timestamp' | 'isRead'>) => void;
+
+  showToast: (title: string, message?: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
+  removeToast: (id: string) => void;
+}
+
+const StoreContext = createContext<StoreContextType | undefined>(undefined);
+
+const FREE_SHIPPING_MIN = 1500;
+const STANDARD_SHIPPING_FEE = 60;
+
+export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [cart, setCart] = useState<CartItem[]>(() => storage.get<CartItem[]>(STORAGE_KEYS.CART, []));
+  const [wishlist, setWishlist] = useState<string[]>(() => storage.get<string[]>(STORAGE_KEYS.WISHLIST, ['prod-01', 'prod-03']));
+  const [notifications, setNotifications] = useState<AppNotification[]>(() => storage.get<AppNotification[]>(STORAGE_KEYS.NOTIFICATIONS, mockNotifications));
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+  const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Sync with LocalStorage
+  useEffect(() => {
+    storage.set(STORAGE_KEYS.CART, cart);
+  }, [cart]);
+
+  useEffect(() => {
+    storage.set(STORAGE_KEYS.WISHLIST, wishlist);
+  }, [wishlist]);
+
+  useEffect(() => {
+    storage.set(STORAGE_KEYS.NOTIFICATIONS, notifications);
+  }, [notifications]);
+
+  // Toast helper
+  const showToast = (title: string, message?: string, type: 'success' | 'error' | 'info' | 'warning' = 'info') => {
+    const id = `toast-${Date.now()}-${Math.random()}`;
+    const newToast: ToastMessage = { id, title, message, type };
+    setToasts((prev) => [...prev, newToast]);
+
+    setTimeout(() => {
+      removeToast(id);
+    }, 4000);
+  };
+
+  const removeToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  // Calculations
+  const subtotal = cart.reduce((sum, item) => sum + (item.salePrice || item.price) * item.quantity, 0);
+  const shippingFee = subtotal >= FREE_SHIPPING_MIN || subtotal === 0 ? 0 : STANDARD_SHIPPING_FEE;
+  const grandTotal = Math.max(0, subtotal - discountAmount + (subtotal > 0 ? shippingFee : 0));
+  const amountForFreeShipping = Math.max(0, FREE_SHIPPING_MIN - subtotal);
+
+  // Recalculate coupon discount if cart subtotal changes
+  useEffect(() => {
+    if (appliedCoupon) {
+      if (subtotal < appliedCoupon.minOrderAmount) {
+        setAppliedCoupon(null);
+        setDiscountAmount(0);
+        showToast('Coupon Removed', `Subtotal fell below minimum required (${appliedCoupon.minOrderAmount} EGP)`, 'warning');
+      } else {
+        if (appliedCoupon.discountType === 'percentage') {
+          setDiscountAmount(Math.round((subtotal * appliedCoupon.discountValue) / 100));
+        } else {
+          setDiscountAmount(Math.min(appliedCoupon.discountValue, subtotal));
+        }
+      }
+    } else {
+      setDiscountAmount(0);
+    }
+  }, [subtotal, appliedCoupon]);
+
+  // Cart actions
+  const addToCart = (product: Product, colorName: string, colorHex: string, size: ProductSize, quantity = 1): boolean => {
+    const variant = product.variants.find((v) => v.color.toLowerCase() === colorName.toLowerCase() && v.size === size);
+
+    if (!variant || variant.stock <= 0) {
+      showToast('Out of Stock', `${product.name} (${colorName} - ${size}) is currently out of stock!`, 'error');
+      return false;
+    }
+
+    const cartItemId = `${product.id}-${colorName}-${size}`;
+    const existing = cart.find((i) => i.id === cartItemId);
+    const currentQty = existing ? existing.quantity : 0;
+    const nextQty = currentQty + quantity;
+
+    if (nextQty > variant.stock) {
+      showToast('Stock Limit Reached', `Only ${variant.stock} units available for this variant.`, 'warning');
+      return false;
+    }
+
+    if (existing) {
+      setCart((prev) =>
+        prev.map((item) =>
+          item.id === cartItemId ? { ...item, quantity: nextQty } : item
+        )
+      );
+    } else {
+      const newItem: CartItem = {
+        id: cartItemId,
+        productId: product.id,
+        productName: product.name,
+        productSlug: product.slug,
+        image: product.images[0],
+        color: colorName,
+        colorHex,
+        size,
+        sku: variant.sku,
+        price: variant.priceOverride || product.price,
+        salePrice: product.salePrice,
+        quantity,
+        maxStock: variant.stock,
+      };
+      setCart((prev) => [...prev, newItem]);
+    }
+
+    showToast('Added to Bag', `${product.name} (${colorName} / ${size}) added to your bag.`, 'success');
+    setIsCartOpen(true);
+    return true;
+  };
+
+  const updateCartQuantity = (itemId: string, newQuantity: number) => {
+    if (newQuantity <= 0) {
+      removeFromCart(itemId);
+      return;
+    }
+
+    setCart((prev) =>
+      prev.map((item) => {
+        if (item.id === itemId) {
+          if (newQuantity > item.maxStock) {
+            showToast('Max Stock Limit', `Only ${item.maxStock} units in stock.`, 'warning');
+            return { ...item, quantity: item.maxStock };
+          }
+          return { ...item, quantity: newQuantity };
+        }
+        return item;
+      })
+    );
+  };
+
+  const removeFromCart = (itemId: string) => {
+    setCart((prev) => prev.filter((i) => i.id !== itemId));
+    showToast('Item Removed', 'Product removed from your bag.', 'info');
+  };
+
+  const clearCart = () => {
+    setCart([]);
+    setAppliedCoupon(null);
+    setDiscountAmount(0);
+  };
+
+  const openCart = () => setIsCartOpen(true);
+  const closeCart = () => setIsCartOpen(false);
+  const toggleCart = () => setIsCartOpen((prev) => !prev);
+
+  // Wishlist actions
+  const toggleWishlist = (productId: string) => {
+    setWishlist((prev) => {
+      const exists = prev.includes(productId);
+      if (exists) {
+        showToast('Removed from Wishlist', 'Item removed from your saved list.', 'info');
+        return prev.filter((id) => id !== productId);
+      } else {
+        showToast('Saved to Wishlist', 'Item added to your saved streetwear list.', 'success');
+        return [...prev, productId];
+      }
+    });
+  };
+
+  const isInWishlist = (productId: string): boolean => wishlist.includes(productId);
+
+  // Coupons
+  const applyCoupon = async (code: string): Promise<{ success: boolean; message: string }> => {
+    const res = await adminService.validateCoupon(code, subtotal, cart.map((i) => i.productId));
+    if (res.valid && res.coupon) {
+      setAppliedCoupon(res.coupon);
+      setDiscountAmount(res.discountAmount);
+      showToast('Promo Code Applied!', `Discount applied: -${res.discountAmount} EGP`, 'success');
+      return { success: true, message: `Code ${res.coupon.code} applied!` };
+    } else {
+      showToast('Coupon Failed', res.error || 'Invalid coupon code', 'error');
+      return { success: false, message: res.error || 'Invalid code' };
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setDiscountAmount(0);
+    showToast('Coupon Removed', 'Discount removed from bag.', 'info');
+  };
+
+  // Quick view
+  const openQuickView = (product: Product) => setQuickViewProduct(product);
+  const closeQuickView = () => setQuickViewProduct(null);
+
+  // Notifications
+  const markNotificationAsRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    );
+  };
+
+  const addNotification = (notif: Omit<AppNotification, 'id' | 'timestamp' | 'isRead'>) => {
+    const newNotif: AppNotification = {
+      ...notif,
+      id: `notif-${Date.now()}`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isRead: false,
+    };
+    setNotifications((prev) => [newNotif, ...prev]);
+  };
+
+  const unreadNotifsCount = notifications.filter((n) => !n.isRead).length;
+
+  return (
+    <StoreContext.Provider
+      value={{
+        cart,
+        wishlist,
+        notifications,
+        unreadNotifsCount,
+        appliedCoupon,
+        discountAmount,
+        isCartOpen,
+        quickViewProduct,
+        toasts,
+        subtotal,
+        shippingFee,
+        grandTotal,
+        freeShippingThreshold: FREE_SHIPPING_MIN,
+        amountForFreeShipping,
+        addToCart,
+        updateCartQuantity,
+        removeFromCart,
+        clearCart,
+        openCart,
+        closeCart,
+        toggleCart,
+        toggleWishlist,
+        isInWishlist,
+        applyCoupon,
+        removeCoupon,
+        openQuickView,
+        closeQuickView,
+        markNotificationAsRead,
+        addNotification,
+        showToast,
+        removeToast,
+      }}
+    >
+      {children}
+    </StoreContext.Provider>
+  );
+};
+
+export const useStore = (): StoreContextType => {
+  const context = useContext(StoreContext);
+  if (!context) {
+    throw new Error('useStore must be used within a StoreProvider');
+  }
+  return context;
+};

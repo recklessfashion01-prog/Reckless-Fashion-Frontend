@@ -1,0 +1,146 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-black: #0a0a0a;
+  --color-dark: #121212;
+  --color-charcoal: #1c1c1c;
+  --color-offwhite: #f5f5f0;
+  --color-cream: #ebebe5;
+  --color-accent: #e50914;
+  --color-acid: #d8ff00;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0d0d;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a2a;
+  border-radius: 0px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #444444;
+}
+
+/* Base resets & typography */
+body {
+  background-color: #0a0a0a;
+  color: #f5f5f0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Syne', 'Bebas Neue', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.font-bebas {
+  font-family: 'Bebas Neue', 'Syne', sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.font-mono {
+  font-family: 'Space Mono', monospace;
+}
+
+/* Noise overlay */
+.grunge-noise {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.bg-texture-overlay {
+  position: relative;
+}
+.bg-texture-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Raw brutalist streetwear borders & buttons */
+.raw-border {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.raw-border-light {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.streetwear-btn-primary {
+  @apply relative inline-flex items-center justify-center font-display font-bold uppercase tracking-wider text-sm px-6 py-3.5 bg-reckless-offwhite text-reckless-black transition-all duration-200 hover:bg-white active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-reckless-offwhite;
+}
+
+.streetwear-btn-outline {
+  @apply relative inline-flex items-center justify-center font-display font-bold uppercase tracking-wider text-sm px-6 py-3.5 bg-transparent text-reckless-offwhite border border-white/30 transition-all duration-200 hover:border-white hover:bg-white/5 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.streetwear-btn-danger {
+  @apply relative inline-flex items-center justify-center font-display font-bold uppercase tracking-wider text-sm px-6 py-3.5 bg-reckless-red text-white transition-all duration-200 hover:bg-red-600 active:scale-[0.98] disabled:opacity-40;
+}
+
+/* Streetwear Badge */
+.stamp-badge {
+  @apply inline-flex items-center font-mono text-xs font-bold uppercase tracking-widest px-2.5 py-1 border border-white/20 bg-black/80 backdrop-blur-sm;
+}
+
+/* Marquee continuous scroll */
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee-smooth {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 22s linear infinite;
+}
+.animate-marquee-smooth:hover {
+  animation-play-state: paused;
+}
+
+/* Image zoom & hover */
+.img-zoom-container {
+  overflow: hidden;
+}
+.img-zoom-container img {
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.img-zoom-container:hover img {
+  transform: scale(1.06);
+}
+
+/* Custom Checkbox & Radio */
+input[type="checkbox"], input[type="radio"] {
+  accent-color: #f5f5f0;
+}
+
+/* Smooth fade in */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+/* Glassmorphism restrained & modern */
+.dark-glass {
+  background: rgba(14, 14, 14, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}

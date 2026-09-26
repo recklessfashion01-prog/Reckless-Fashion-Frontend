@@ -1,0 +1,367 @@
+import React, { useState } from 'react';
+import { ShieldCheck, Truck, ArrowRight, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useStore } from '../../context/StoreContext';
+import { useOrders } from '../../context/OrderContext';
+import { useInventory } from '../../context/InventoryContext';
+import { useAuth } from '../../context/AuthContext';
+import { ShippingAddress, OrderItem } from '../../types/order';
+
+interface CheckoutPageProps {
+  onNavigate: (page: string, params?: any) => void;
+}
+
+export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
+  const { cart, subtotal, shippingFee, grandTotal, appliedCoupon, discountAmount, clearCart, showToast, addNotification } = useStore();
+  const { createOrder } = useOrders();
+  const { decrementStockForOrder } = useInventory();
+  const { user } = useAuth();
+
+  const [fullName, setFullName] = useState(user?.name || 'Karim Mostafa');
+  const [phoneNumber, setPhoneNumber] = useState(user?.phone || '01012345678');
+  const [secondaryPhone, setSecondaryPhone] = useState('');
+  const [governorate, setGovernorate] = useState('Cairo');
+  const [city, setCity] = useState('New Cairo');
+  const [fullAddress, setFullAddress] = useState('Building 14, Street 90 South, District 3');
+  const [apartmentFloor, setApartmentFloor] = useState('Apt 402, 4th Floor');
+  const [notes, setNotes] = useState('Please call 15 minutes prior to delivery.');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const governorates = [
+    'Cairo',
+    'Giza',
+    'Alexandria',
+    'Dakahlia / Mansoura',
+    'Gharbia / Tanta',
+    'Sharqia / Zagazig',
+    'Qalyubia',
+    'Port Said / Suez',
+    'Ismailia',
+    'Monufia',
+    'Beheira',
+    'Damietta',
+    'Red Sea / Hurghada',
+    'South Sinai / Sharm',
+    'Upper Egypt (Asyut, Sohag, Luxor, Aswan)',
+  ];
+
+  if (cart.length === 0) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-24 text-center space-y-4">
+        <h2 className="font-display font-bold text-2xl uppercase text-white">NO ITEMS IN BAG TO CHECKOUT</h2>
+        <p className="font-mono text-xs text-reckless-muted">Your shopping bag is empty.</p>
+        <button onClick={() => onNavigate('shop')} className="streetwear-btn-primary py-3 px-8 text-xs mt-2">
+          EXPLORE NEW DROP
+        </button>
+      </div>
+    );
+  }
+
+  const handleSubmitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!fullName.trim() || !phoneNumber.trim() || !city.trim() || !fullAddress.trim()) {
+      showToast('Missing Fields', 'Please complete all required shipping fields.', 'warning');
+      return;
+    }
+
+    // Phone validation
+    const cleanPhone = phoneNumber.replace(/[^0-9+]/g, '');
+    if (cleanPhone.length < 9) {
+      showToast('Invalid Phone', 'Please provide a valid active mobile phone number for confirmation.', 'warning');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const shippingAddress: ShippingAddress = {
+        fullName: fullName.trim(),
+        phoneNumber: phoneNumber.trim(),
+        secondaryPhone: secondaryPhone.trim() || undefined,
+        governorate,
+        city: city.trim(),
+        fullAddress: fullAddress.trim(),
+        apartmentFloor: apartmentFloor.trim(),
+        notes: notes.trim() || undefined,
+      };
+
+      const orderItems: OrderItem[] = cart.map((item, idx) => ({
+        id: `oi-${Date.now()}-${idx}`,
+        productId: item.productId,
+        productName: item.productName,
+        productSlug: item.productSlug,
+        image: item.image,
+        color: item.color,
+        colorHex: item.colorHex,
+        size: item.size,
+        sku: item.sku,
+        unitPrice: item.salePrice || item.price,
+        quantity: item.quantity,
+        totalPrice: (item.salePrice || item.price) * item.quantity,
+      }));
+
+      const newOrder = await createOrder({
+        userId: user?.id,
+        customerName: fullName.trim(),
+        customerPhone: phoneNumber.trim(),
+        customerEmail: user?.email,
+        shippingAddress,
+        items: orderItems,
+        subtotal,
+        shippingFee,
+        discountAmount,
+        couponCode: appliedCoupon?.code,
+        total: grandTotal,
+        paymentMethod: 'Cash on Delivery',
+        orderStatus: 'Pending Confirmation',
+        estimatedDelivery: '2-4 Business Days',
+        customerNotes: notes.trim() || undefined,
+      });
+
+      // Automatically decrement stock
+      await decrementStockForOrder(orderItems);
+
+      // Customer notification
+      addNotification({
+        title: 'Order Placed Successfully',
+        message: `Order #${newOrder.id} has been received. Our team will contact you shortly to confirm delivery.`,
+        type: 'Order Placed',
+        targetRole: 'customer',
+        userId: user?.id,
+        link: 'order-tracking',
+      });
+
+      // Clear the cart
+      clearCart();
+
+      // Navigate to order confirmation
+      onNavigate('order-confirmation', { orderId: newOrder.id, order: newOrder });
+    } catch (err) {
+      showToast('Order Failed', 'Failed to place order. Please try again.', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+      {/* Header */}
+      <div className="border-b border-white/10 pb-6">
+        <div className="flex items-center gap-2 text-xs font-mono text-reckless-muted uppercase mb-1">
+          <button onClick={() => onNavigate('cart')} className="hover:text-white">SHOPPING BAG</button>
+          <span>/</span>
+          <span className="text-white">CASH ON DELIVERY CHECKOUT</span>
+        </div>
+        <h1 className="font-bebas text-4xl sm:text-5xl uppercase text-white font-extrabold tracking-wider leading-none">
+          CHECKOUT & DELIVERY DETAILS
+        </h1>
+      </div>
+
+      <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        {/* Left Form: Delivery Address (7 cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="bg-reckless-card border border-white/10 p-6 space-y-6 font-mono text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <span className="font-display font-bold text-sm uppercase text-white tracking-wider">
+                1. RECIPIENT & CONTACT INFORMATION
+              </span>
+              <span className="text-reckless-acid font-bold text-[10px]">REQUIRED FOR COURIER</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-reckless-muted uppercase">FULL NAME *</label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Karim Mostafa"
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white uppercase"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-reckless-muted uppercase">PRIMARY MOBILE PHONE *</label>
+                <input
+                  type="tel"
+                  required
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="010XXXXXXXX or 011XXXXXXXX"
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
+                />
+                <span className="text-[10px] text-reckless-muted block">
+                  Our dispatch officer will call this number to verify your order.
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-reckless-muted uppercase">SECONDARY PHONE (OPTIONAL)</label>
+                <input
+                  type="tel"
+                  value={secondaryPhone}
+                  onChange={(e) => setSecondaryPhone(e.target.value)}
+                  placeholder="Backup contact number"
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-reckless-card border border-white/10 p-6 space-y-6 font-mono text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <span className="font-display font-bold text-sm uppercase text-white tracking-wider">
+                2. SHIPPING DESTINATION
+              </span>
+              <span className="text-reckless-muted text-[10px]">ALL GOVERNORATES</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-reckless-muted uppercase">GOVERNORATE *</label>
+                <select
+                  value={governorate}
+                  onChange={(e) => setGovernorate(e.target.value)}
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none focus:border-white"
+                >
+                  {governorates.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-reckless-muted uppercase">CITY / DISTRICT / AREA *</label>
+                <input
+                  type="text"
+                  required
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="e.g. New Cairo, Zamalek, Smouha, Mansoura"
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-reckless-muted uppercase">FULL STREET ADDRESS *</label>
+                <input
+                  type="text"
+                  required
+                  value={fullAddress}
+                  onChange={(e) => setFullAddress(e.target.value)}
+                  placeholder="Building number, Street name, landmark or square"
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-reckless-muted uppercase">APARTMENT / FLOOR / VILLA DETAILS</label>
+                <input
+                  type="text"
+                  value={apartmentFloor}
+                  onChange={(e) => setApartmentFloor(e.target.value)}
+                  placeholder="Floor number, Apartment number, or Gate entrance instructions"
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-reckless-muted uppercase">DELIVERY NOTES / SPECIAL INSTRUCTIONS</label>
+                <textarea
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="e.g. Call before arrival, leave with security at gate, prefer delivery after 3 PM"
+                  className="w-full bg-reckless-black border border-white/20 p-3 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Payment Method Notice */}
+          <div className="bg-reckless-card border border-reckless-acid/40 p-6 space-y-3 font-mono text-xs">
+            <div className="flex items-center gap-2 text-reckless-acid font-bold uppercase text-sm">
+              <ShieldCheck className="w-5 h-5" /> PAYMENT METHOD: 100% CASH ON DELIVERY (COD)
+            </div>
+            <p className="text-reckless-offwhite leading-relaxed">
+              In accordance with V1 store policy, no upfront online card payments are accepted. You will pay the courier in cash upon receiving and inspecting your package.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Summary Column (5 cols) */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-reckless-card border border-white/10 p-6 space-y-6 font-mono text-xs">
+            <h3 className="font-display font-bold text-sm uppercase text-white tracking-wider border-b border-white/10 pb-3">
+              YOUR ORDER RECAP ({cart.reduce((s, i) => s + i.quantity, 0)})
+            </h3>
+
+            {/* Item Mini List */}
+            <div className="space-y-3 max-h-72 overflow-y-auto pr-1 divide-y divide-white/5">
+              {cart.map((item) => (
+                <div key={item.id} className="flex gap-3 pt-3 first:pt-0">
+                  <div className="w-14 h-16 bg-black border border-white/10 shrink-0 overflow-hidden">
+                    <img src={item.image} alt="" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-display font-bold text-xs uppercase text-white truncate">
+                      {item.productName}
+                    </h4>
+                    <div className="text-[11px] text-reckless-muted">
+                      {item.color} / SIZE {item.size} • QTY: {item.quantity}
+                    </div>
+                    <div className="font-bold text-white mt-1">
+                      {(item.salePrice || item.price) * item.quantity} EGP
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Price Calculations */}
+            <div className="border-t border-white/10 pt-4 space-y-2">
+              <div className="flex justify-between text-reckless-muted">
+                <span>Subtotal</span>
+                <span className="text-white">{subtotal} EGP</span>
+              </div>
+
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-reckless-acid font-bold">
+                  <span>Promo Discount ({appliedCoupon?.code})</span>
+                  <span>-{discountAmount} EGP</span>
+                </div>
+              )}
+
+              <div className="flex justify-between text-reckless-muted">
+                <span>Shipping Fee (COD)</span>
+                <span className="text-white">
+                  {shippingFee === 0 ? <span className="text-reckless-acid font-bold uppercase">FREE</span> : `${shippingFee} EGP`}
+                </span>
+              </div>
+
+              <div className="border-t border-white/10 pt-3 flex justify-between text-base font-bold font-display text-white">
+                <span>TOTAL PAYABLE ON DELIVERY</span>
+                <span className="text-2xl text-reckless-acid">{grandTotal} EGP</span>
+              </div>
+            </div>
+
+            {/* Primary Order Placement Button */}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full streetwear-btn-primary py-4 text-sm flex items-center justify-center gap-2 group mt-4 font-black"
+            >
+              <span>{isSubmitting ? 'CONFIRMING ORDER...' : 'PLACE ORDER (CASH ON DELIVERY)'}</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+
+            <p className="text-[11px] text-center text-reckless-muted">
+              By clicking Place Order, you confirm that you will be reachable by phone to confirm order shipment.
+            </p>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+};
