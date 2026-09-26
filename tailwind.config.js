@@ -26,10 +26,12 @@ export default {
         }
       },
       fontFamily: {
-        display: ['"Bebas Neue"', '"Syne"', 'sans-serif'],
+        display: ['"Oswald"', '"Syne"', 'sans-serif'],
         heading: ['"Syne"', 'sans-serif'],
-        body: ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
-        mono: ['"Space Mono"', 'monospace'],
+        bebas: ['"Oswald"', '"Syne"', 'sans-serif'],
+        body: ['"Inter"', 'sans-serif'],
+        sans: ['"Inter"', 'sans-serif'],
+        mono: ['"Space Grotesk"', 'sans-serif'],
       },
       letterSpacing: {
         tighter: '-0.05em',
