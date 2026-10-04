@@ -235,7 +235,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       <section className="border-y border-white/10 bg-reckless-dark py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
         <div className="max-w-5xl mx-auto text-center space-y-8">
           <div className="flex items-center justify-center">
-            <img src="/image/Logoo1.png" alt="RECKLESS" className="h-16 w-auto object-contain brightness-125" />
+            <img
+              src="/reckless-logo-white.png"
+              alt="RECKLESS"
+              className="h-28 sm:h-36 w-auto object-contain filter drop-shadow-[0_0_20px_rgba(255,255,255,0.18)] hover:scale-105 transition-transform duration-500"
+            />
           </div>
 
           <h2 className="font-bebas text-4xl sm:text-6xl md:text-7xl uppercase text-white font-extrabold tracking-wider leading-none">

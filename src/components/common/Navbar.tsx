@@ -75,26 +75,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
             <div className="flex items-center">
               <button
                 onClick={() => onNavigate('home')}
-                className="group flex items-center gap-3 focus:outline-none text-left"
+                className="group flex items-center gap-2.5 sm:gap-3 focus:outline-none text-left py-0.5"
                 aria-label="RECKLESS Home"
               >
-                {/* Official Logo Image */}
-                <div className="h-10 sm:h-12 flex items-center overflow-hidden">
+                {/* Official Logo Symbol */}
+                <div className="h-9 w-9 sm:h-11 sm:w-11 flex items-center justify-center shrink-0">
                   <img
-                    src="/image/Logoo1.png"
-                    alt="RECKLESS Logo"
-                    className="h-full w-auto object-contain brightness-110 drop-shadow-[0_2px_12px_rgba(255,255,255,0.15)] group-hover:scale-105 transition-transform duration-300"
-                    onError={(e) => {
-                      // Fallback text logo if image fails
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
+                    src="/reckless-symbol-white.png"
+                    alt="RECKLESS Symbol"
+                    className="h-full w-full object-contain filter drop-shadow-[0_0_12px_rgba(255,255,255,0.2)] group-hover:scale-110 group-hover:drop-shadow-[0_0_16px_rgba(224,254,16,0.35)] transition-all duration-300"
                   />
                 </div>
-                <div className="hidden sm:block">
-                  <span className="font-bebas text-2xl sm:text-3xl tracking-wider text-white font-extrabold leading-none block">
+                <div className="flex flex-col justify-center">
+                  <span className="font-bebas text-2xl sm:text-3xl tracking-wider text-white font-black leading-none block group-hover:text-reckless-acid transition-colors duration-300">
                     RECKLESS
                   </span>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-reckless-muted block">
+                  <span className="font-mono text-[8px] sm:text-[9px] uppercase tracking-[0.25em] text-reckless-muted block mt-0.5">
                     LOUD. YOUNG. RECKLESS.
                   </span>
                 </div>
@@ -235,9 +231,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
           {/* Drawer Menu */}
           <div className="relative ml-0 flex flex-col w-full max-w-xs bg-reckless-dark text-reckless-offwhite p-6 shadow-2xl border-r border-white/10 overflow-y-auto">
             <div className="flex items-center justify-between pb-6 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <img src="/image/Logoo1.png" alt="RECKLESS" className="h-8 w-auto object-contain" />
-                <span className="font-bebas text-xl tracking-wider text-white">RECKLESS</span>
+              <div className="flex items-center gap-3">
+                <img src="/reckless-symbol-white.png" alt="RECKLESS" className="h-9 w-9 object-contain filter drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]" />
+                <div>
+                  <span className="font-bebas text-2xl tracking-wider text-white font-black leading-none block">RECKLESS</span>
+                  <span className="font-mono text-[8px] uppercase tracking-[0.25em] text-reckless-muted block mt-0.5">LOUD. YOUNG. RECKLESS.</span>
+                </div>
               </div>
               <button
                 type="button"

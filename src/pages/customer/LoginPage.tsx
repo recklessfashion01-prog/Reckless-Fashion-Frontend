@@ -49,18 +49,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
     <div className="max-w-md mx-auto px-4 py-16 space-y-8">
       {/* Brand Auth Card */}
       <div className="bg-reckless-dark border border-white/20 p-8 shadow-2xl space-y-6">
-        <div className="text-center space-y-3">
-          <img
-            src="/image/Logoo1.png"
-            alt="RECKLESS"
-            className="h-14 w-auto object-contain mx-auto brightness-125"
-          />
-          <h1 className="font-bebas text-3xl uppercase text-white tracking-wider">
-            UNDERGROUND ACCESS
-          </h1>
-          <p className="font-mono text-xs text-reckless-muted uppercase">
-            Sign in to manage addresses, tracking, and drops
-          </p>
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 mx-auto flex items-center justify-center p-2 rounded-2xl bg-white/5 border border-white/10 shadow-[0_0_25px_rgba(255,255,255,0.06)]">
+            <img
+              src="/reckless-symbol-white.png"
+              alt="RECKLESS"
+              className="h-full w-full object-contain filter drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]"
+            />
+          </div>
+          <div>
+            <h1 className="font-bebas text-3xl uppercase text-white tracking-wider">
+              UNDERGROUND ACCESS
+            </h1>
+            <p className="font-mono text-xs text-reckless-muted uppercase tracking-wider mt-1">
+              Sign in to manage addresses, tracking, and drops
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs">

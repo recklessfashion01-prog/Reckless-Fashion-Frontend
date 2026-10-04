@@ -58,11 +58,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Brand Col */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="flex items-center gap-3">
-              <img src="/image/Logoo1.png" alt="RECKLESS" className="h-12 w-auto object-contain brightness-110" />
+            <div className="flex items-center gap-3.5">
+              <img src="/reckless-symbol-white.png" alt="RECKLESS" className="h-12 w-12 object-contain filter drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]" />
               <div>
-                <span className="font-bebas text-3xl tracking-wider text-white font-black block">RECKLESS</span>
-                <span className="font-mono text-[10px] tracking-[0.25em] text-reckless-muted block">LOUD. YOUNG. RECKLESS.</span>
+                <span className="font-bebas text-3xl tracking-wider text-white font-black leading-none block">RECKLESS</span>
+                <span className="font-mono text-[9px] tracking-[0.25em] text-reckless-muted block mt-1">LOUD. YOUNG. RECKLESS.</span>
               </div>
             </div>
             <p className="text-sm text-reckless-muted leading-relaxed font-body max-w-sm">

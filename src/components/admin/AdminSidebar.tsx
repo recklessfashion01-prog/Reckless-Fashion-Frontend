@@ -61,10 +61,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         {/* Brand Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center gap-3">
-            <img src="/image/Logoo1.png" alt="RECKLESS" className="h-9 w-auto object-contain brightness-110" />
+            <img src="/reckless-symbol-white.png" alt="RECKLESS" className="h-9 w-9 object-contain filter drop-shadow-[0_0_8px_rgba(200,255,0,0.25)]" />
             <div>
-              <span className="font-bebas text-xl tracking-wider text-white block">RECKLESS</span>
-              <span className="font-mono text-[9px] uppercase tracking-widest text-reckless-acid block">
+              <span className="font-bebas text-xl tracking-wider text-white leading-none block">RECKLESS</span>
+              <span className="font-mono text-[9px] uppercase tracking-widest text-reckless-acid block mt-0.5">
                 ADMIN CONSOLE
               </span>
             </div>
