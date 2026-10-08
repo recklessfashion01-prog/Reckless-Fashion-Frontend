@@ -8,40 +8,39 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
-  const { login, switchRole } = useAuth();
+  const { login } = useAuth();
   const { showToast } = useStore();
 
-  const [email, setEmail] = useState('karim.street@reckless.eg');
-  const [password, setPassword] = useState('••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim()) {
+      showToast('Missing Email', 'Please provide your account email address.', 'warning');
+      return;
+    }
+
     setIsLoading(true);
     try {
-      await login(email);
-      showToast('Logged In', 'Welcome back to the underground.', 'success');
-      onNavigate('customer-dashboard');
-    } catch (err) {
-      showToast('Login Failed', 'Invalid credentials.', 'error');
+      const loggedUser = await login(email, password);
+      showToast('Authenticated', `Welcome back, ${loggedUser.name || loggedUser.email}.`, 'success');
+
+      // Seamlessly redirect based on user role
+      const r = (loggedUser.role || '').toLowerCase();
+      if (r.includes('super')) {
+        onNavigate('admin-super');
+      } else if (r !== 'customer') {
+        onNavigate('admin-dashboard');
+      } else {
+        onNavigate('home');
+      }
+    } catch (err: any) {
+      showToast('Login Failed', err.message || 'Could not sign in. Please verify your email and password.', 'error');
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleQuickDemoLogin = (role: 'customer' | 'admin' | 'superadmin') => {
-    switchRole(role);
-    if (role === 'customer') {
-      login('karim.street@reckless.eg');
-      showToast('Demo Mode', 'Logged in as Karim Mostafa (Customer)', 'info');
-      onNavigate('customer-dashboard');
-    } else if (role === 'admin') {
-      showToast('Admin Mode', 'Logged in as Admin Manager', 'info');
-      onNavigate('admin-dashboard');
-    } else {
-      showToast('Super Admin Mode', 'Logged in as Super Admin', 'info');
-      onNavigate('admin-super');
     }
   };
 
@@ -129,34 +128,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
           </button>
         </form>
 
-        {/* Quick Demo Access Switcher */}
-        <div className="pt-4 border-t border-white/10 space-y-2.5">
-          <span className="font-mono text-[10px] uppercase text-reckless-muted tracking-wider block text-center">
-            INSTANT 1-CLICK DEMO ACCESS
-          </span>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              onClick={() => handleQuickDemoLogin('customer')}
-              className="p-2 border border-white/20 bg-black/50 hover:border-white text-[10px] font-mono text-white uppercase text-center"
-            >
-              CUSTOMER
-            </button>
-            <button
-              onClick={() => handleQuickDemoLogin('admin')}
-              className="p-2 border border-reckless-acid/40 bg-reckless-charcoal hover:border-reckless-acid text-[10px] font-mono text-reckless-acid uppercase text-center font-bold"
-            >
-              ADMIN
-            </button>
-            <button
-              onClick={() => handleQuickDemoLogin('superadmin')}
-              className="p-2 border border-reckless-accent/40 bg-reckless-charcoal hover:border-reckless-accent text-[10px] font-mono text-reckless-accent uppercase text-center font-bold"
-            >
-              SUPER ADMIN
-            </button>
-          </div>
-        </div>
-
-        <div className="text-center pt-2 font-mono text-xs text-reckless-muted">
+        <div className="text-center pt-2 font-mono text-xs text-reckless-muted border-t border-white/10">
           <span>DON'T HAVE AN ACCOUNT? </span>
           <button
             onClick={() => onNavigate('register')}

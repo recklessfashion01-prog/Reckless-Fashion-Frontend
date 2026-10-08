@@ -38,13 +38,16 @@ export interface CartItem {
 export type NotificationType =
   | 'Order Placed'
   | 'Order Confirmed'
+  | 'Order Confirmation'
+  | 'Order Update'
   | 'Order Preparing'
   | 'Out for Delivery'
   | 'Delivered'
   | 'Exclusive Drop'
   | 'New Order'
   | 'Low Stock'
-  | 'New Review';
+  | 'New Review'
+  | 'Security Alert';
 
 export interface AppNotification {
   id: string;

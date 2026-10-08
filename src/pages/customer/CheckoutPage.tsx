@@ -5,6 +5,7 @@ import { useOrders } from '../../context/OrderContext';
 import { useInventory } from '../../context/InventoryContext';
 import { useAuth } from '../../context/AuthContext';
 import { ShippingAddress, OrderItem } from '../../types/order';
+import { ALL_GOVERNORATE_NAMES, getDistrictsForGovernorate } from '../../data/egyptLocations';
 
 interface CheckoutPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -17,32 +18,26 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
   const { user } = useAuth();
 
   const [fullName, setFullName] = useState(user?.name || 'Karim Mostafa');
+  const [email, setEmail] = useState(user?.email || 'karim.street@reckless.eg');
   const [phoneNumber, setPhoneNumber] = useState(user?.phone || '01012345678');
   const [secondaryPhone, setSecondaryPhone] = useState('');
   const [governorate, setGovernorate] = useState('Cairo');
-  const [city, setCity] = useState('New Cairo');
+  const [city, setCity] = useState(getDistrictsForGovernorate('Cairo')[0] || 'New Cairo / Tagamoa (1st, 3rd, 5th Settlement, Beit El Watan)');
   const [fullAddress, setFullAddress] = useState('Building 14, Street 90 South, District 3');
   const [apartmentFloor, setApartmentFloor] = useState('Apt 402, 4th Floor');
   const [notes, setNotes] = useState('Please call 15 minutes prior to delivery.');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const governorates = [
-    'Cairo',
-    'Giza',
-    'Alexandria',
-    'Dakahlia / Mansoura',
-    'Gharbia / Tanta',
-    'Sharqia / Zagazig',
-    'Qalyubia',
-    'Port Said / Suez',
-    'Ismailia',
-    'Monufia',
-    'Beheira',
-    'Damietta',
-    'Red Sea / Hurghada',
-    'South Sinai / Sharm',
-    'Upper Egypt (Asyut, Sohag, Luxor, Aswan)',
-  ];
+  const governorates = ALL_GOVERNORATE_NAMES;
+  const availableDistricts = getDistrictsForGovernorate(governorate);
+
+  const handleGovernorateChange = (newGov: string) => {
+    setGovernorate(newGov);
+    const districts = getDistrictsForGovernorate(newGov);
+    if (districts.length > 0) {
+      setCity(districts[0]);
+    }
+  };
 
   if (cart.length === 0) {
     return (
@@ -104,7 +99,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
         userId: user?.id,
         customerName: fullName.trim(),
         customerPhone: phoneNumber.trim(),
-        customerEmail: user?.email,
+        customerEmail: email.trim() || user?.email || 'customer@reckless.eg',
         shippingAddress,
         items: orderItems,
         subtotal,
@@ -124,8 +119,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
       // Customer notification
       addNotification({
         title: 'Order Placed Successfully',
-        message: `Order #${newOrder.id} has been received. Our team will contact you shortly to confirm delivery.`,
-        type: 'Order Placed',
+        message: `Order #${newOrder.id} has been received. Official confirmation sent from reckless.fashion01@gmail.com to ${email.trim()}.`,
+        type: 'Order Confirmation',
         targetRole: 'customer',
         userId: user?.id,
         link: 'order-tracking',
@@ -181,6 +176,21 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
                 />
               </div>
 
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-reckless-muted uppercase">EMAIL FOR CONFIRMATION RECEIPT *</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@reckless.eg"
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
+                />
+                <span className="text-[10px] text-reckless-muted block">
+                  Confirmation receipt will be dispatched from <strong className="text-white">reckless.fashion01@gmail.com</strong>
+                </span>
+              </div>
+
               <div className="space-y-1.5">
                 <label className="text-reckless-muted uppercase">PRIMARY MOBILE PHONE *</label>
                 <input
@@ -222,25 +232,26 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
                 <label className="text-reckless-muted uppercase">GOVERNORATE *</label>
                 <select
                   value={governorate}
-                  onChange={(e) => setGovernorate(e.target.value)}
-                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none focus:border-white"
+                  onChange={(e) => handleGovernorateChange(e.target.value)}
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none focus:border-white cursor-pointer"
                 >
                   {governorates.map((g) => (
-                    <option key={g} value={g}>{g}</option>
+                    <option key={g} value={g} className="bg-reckless-dark text-white">{g}</option>
                   ))}
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-reckless-muted uppercase">CITY / DISTRICT / AREA *</label>
-                <input
-                  type="text"
-                  required
+                <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. New Cairo, Zamalek, Smouha, Mansoura"
-                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
-                />
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-white cursor-pointer truncate"
+                >
+                  {availableDistricts.map((d) => (
+                    <option key={d} value={d} className="bg-reckless-dark text-white">{d}</option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">

@@ -1,195 +1,168 @@
 import { Coupon } from '../types/coupon';
-import { Category, Collection, Product } from '../types/product';
-import { AdminUser, AuditLog, SystemSettings, SalesReportData } from '../types/admin';
-import { mockCoupons } from '../data/mockCoupons';
-import { mockCategories } from '../data/mockCategories';
-import { mockCollections } from '../data/mockCollections';
-import { mockAdminUsers, defaultSystemSettings } from '../data/mockUsers';
-import { mockAuditLogs } from '../data/mockAuditLogs';
-import { mockProducts } from '../data/mockProducts';
-import { mockOrders } from '../data/mockOrders';
-import { storage, STORAGE_KEYS, delay } from './api';
+import { Category, Collection } from '../types/product';
+import { AdminUser, AuditLog, SystemSettings } from '../types/admin';
+import { AppNotification } from '../types/customer';
+import { apiFetch } from './api';
 
 export const adminService = {
   // --- COUPONS ---
   getCoupons: async (): Promise<Coupon[]> => {
-    await delay(100);
-    return storage.get<Coupon[]>(STORAGE_KEYS.COUPONS, mockCoupons);
+    return apiFetch<Coupon[]>('/coupons');
   },
 
-  validateCoupon: async (code: string, subtotal: number, productIds: string[] = []): Promise<{ valid: boolean; coupon?: Coupon; error?: string; discountAmount: number }> => {
-    await delay(200);
-    const coupons = storage.get<Coupon[]>(STORAGE_KEYS.COUPONS, mockCoupons);
-    const coupon = coupons.find((c) => c.code.toUpperCase() === code.trim().toUpperCase() && c.isActive);
-
-    if (!coupon) {
-      return { valid: false, error: 'Invalid or expired promo code', discountAmount: 0 };
-    }
-
-    if (subtotal < coupon.minOrderAmount) {
-      return { valid: false, error: `Minimum order of ${coupon.minOrderAmount} EGP required for code ${coupon.code}`, discountAmount: 0 };
-    }
-
-    if (coupon.currentUsageCount >= coupon.maxUsageLimit) {
-      return { valid: false, error: 'This promo code usage limit has been reached', discountAmount: 0 };
-    }
-
-    let discount = 0;
-    if (coupon.discountType === 'percentage') {
-      discount = Math.round((subtotal * coupon.discountValue) / 100);
-    } else {
-      discount = Math.min(coupon.discountValue, subtotal);
-    }
-
-    return { valid: true, coupon, discountAmount: discount };
+  validateCoupon: async (
+    code: string,
+    subtotal: number,
+    productIds: string[] = []
+  ): Promise<{ valid: boolean; coupon?: Coupon; error?: string; discountAmount: number }> => {
+    return apiFetch('/coupons/validate', {
+      method: 'POST',
+      body: JSON.stringify({
+        code,
+        subtotal,
+        productIds,
+      }),
+    });
   },
 
   saveCoupon: async (coupon: Coupon): Promise<Coupon> => {
-    await delay(200);
-    const coupons = storage.get<Coupon[]>(STORAGE_KEYS.COUPONS, mockCoupons);
-    const index = coupons.findIndex((c) => c.id === coupon.id);
-
-    if (index !== -1) {
-      coupons[index] = coupon;
+    if (coupon.id && !coupon.id.startsWith('coup-new')) {
+      return apiFetch<Coupon>(`/coupons/${encodeURIComponent(coupon.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(coupon),
+      });
     } else {
-      coupons.unshift(coupon);
+      return apiFetch<Coupon>('/coupons', {
+        method: 'POST',
+        body: JSON.stringify(coupon),
+      });
     }
-
-    storage.set(STORAGE_KEYS.COUPONS, coupons);
-    return coupon;
   },
 
   deleteCoupon: async (id: string): Promise<void> => {
-    await delay(200);
-    let coupons = storage.get<Coupon[]>(STORAGE_KEYS.COUPONS, mockCoupons);
-    coupons = coupons.filter((c) => c.id !== id);
-    storage.set(STORAGE_KEYS.COUPONS, coupons);
+    await apiFetch(`/coupons/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
   },
 
   // --- CATEGORIES & COLLECTIONS ---
   saveCategory: async (category: Category): Promise<Category> => {
-    await delay(200);
-    const categories = storage.get<Category[]>(STORAGE_KEYS.CATEGORIES, mockCategories);
-    const index = categories.findIndex((c) => c.id === category.id);
-    if (index !== -1) {
-      categories[index] = category;
+    if (category.id && !category.id.startsWith('cat-new')) {
+      return apiFetch<Category>(`/categories/${encodeURIComponent(category.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(category),
+      });
     } else {
-      categories.push(category);
+      return apiFetch<Category>('/categories', {
+        method: 'POST',
+        body: JSON.stringify(category),
+      });
     }
-    storage.set(STORAGE_KEYS.CATEGORIES, categories);
-    return category;
   },
 
   deleteCategory: async (id: string): Promise<void> => {
-    await delay(150);
-    let categories = storage.get<Category[]>(STORAGE_KEYS.CATEGORIES, mockCategories);
-    categories = categories.filter((c) => c.id !== id);
-    storage.set(STORAGE_KEYS.CATEGORIES, categories);
+    await apiFetch(`/categories/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
   },
 
   saveCollection: async (collection: Collection): Promise<Collection> => {
-    await delay(200);
-    const collections = storage.get<Collection[]>(STORAGE_KEYS.COLLECTIONS, mockCollections);
-    const index = collections.findIndex((c) => c.id === collection.id);
-    if (index !== -1) {
-      collections[index] = collection;
+    if (collection.id && !collection.id.startsWith('col-new')) {
+      return apiFetch<Collection>(`/collections/${encodeURIComponent(collection.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(collection),
+      });
     } else {
-      collections.push(collection);
+      return apiFetch<Collection>('/collections', {
+        method: 'POST',
+        body: JSON.stringify(collection),
+      });
     }
-    storage.set(STORAGE_KEYS.COLLECTIONS, collections);
-    return collection;
   },
 
   // --- SETTINGS ---
   getSettings: async (): Promise<SystemSettings> => {
-    await delay(100);
-    return storage.get<SystemSettings>(STORAGE_KEYS.SETTINGS, defaultSystemSettings);
+    return apiFetch<SystemSettings>('/admin/settings');
   },
 
   saveSettings: async (settings: SystemSettings): Promise<SystemSettings> => {
-    await delay(200);
-    storage.set(STORAGE_KEYS.SETTINGS, settings);
-    return settings;
+    return apiFetch<SystemSettings>('/admin/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
   },
 
   // --- AUDIT LOGS ---
   getAuditLogs: async (): Promise<AuditLog[]> => {
-    await delay(100);
-    return storage.get<AuditLog[]>(STORAGE_KEYS.AUDIT_LOGS, mockAuditLogs);
+    return apiFetch<AuditLog[]>('/admin/audit-logs');
   },
 
   recordAuditLog: async (log: Omit<AuditLog, 'id' | 'timestamp' | 'ipAddress'>): Promise<void> => {
-    const logs = storage.get<AuditLog[]>(STORAGE_KEYS.AUDIT_LOGS, mockAuditLogs);
-    const now = new Date();
-    const formatted = `${now.toISOString().split('T')[0]} ${now.toTimeString().split(' ')[0].substring(0, 5)}`;
-    const newEntry: AuditLog = {
-      ...log,
-      id: `aud-${Date.now()}`,
-      timestamp: formatted,
-      ipAddress: '197.38.112.44',
-    };
-    logs.unshift(newEntry);
-    storage.set(STORAGE_KEYS.AUDIT_LOGS, logs);
+    await apiFetch('/admin/audit-logs', {
+      method: 'POST',
+      body: JSON.stringify(log),
+    });
   },
 
   // --- ADMIN USERS (SUPER ADMIN) ---
   getAdminUsers: async (): Promise<AdminUser[]> => {
-    await delay(100);
-    return mockAdminUsers;
+    return apiFetch<AdminUser[]>('/admin/admins');
+  },
+
+  createAdminUser: async (data: {
+    name: string;
+    email: string;
+    phone: string;
+    role: string;
+    password: string;
+    permissions?: string[];
+  }): Promise<AdminUser> => {
+    return apiFetch<AdminUser>('/admin/admins', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateAdminUser: async (
+    id: string,
+    data: Partial<AdminUser> & { password?: string }
+  ): Promise<AdminUser> => {
+    return apiFetch<AdminUser>(`/admin/admins/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteAdminUser: async (id: string): Promise<void> => {
+    await apiFetch(`/admin/admins/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
   },
 
   // --- REPORTS & ANALYTICS ---
   getReportsData: async () => {
-    await delay(200);
-    const orders = storage.get(STORAGE_KEYS.ORDERS, mockOrders);
-    const products = storage.get(STORAGE_KEYS.PRODUCTS, mockProducts);
+    return apiFetch<any>('/admin/reports');
+  },
 
-    const totalSales = orders
-      .filter((o: any) => o.orderStatus !== 'Cancelled' && o.orderStatus !== 'Failed Delivery')
-      .reduce((sum: number, o: any) => sum + o.total, 0);
+  // --- NOTIFICATIONS ---
+  getNotifications: async (role?: string, userId?: string): Promise<AppNotification[]> => {
+    const query = new URLSearchParams();
+    if (role) query.append('role', role);
+    if (userId) query.append('userId', userId);
+    const qs = query.toString();
+    return apiFetch<AppNotification[]>(`/notifications${qs ? `?${qs}` : ''}`);
+  },
 
-    const pendingConfirmation = orders.filter((o: any) => o.orderStatus === 'Pending Confirmation').length;
-    const pendingCollection = orders
-      .filter((o: any) => o.paymentStatus === 'Pending Collection' && o.orderStatus !== 'Cancelled')
-      .reduce((sum: number, o: any) => sum + o.total, 0);
-    const deliveredCount = orders.filter((o: any) => o.orderStatus === 'Delivered').length;
-    const cancelledCount = orders.filter((o: any) => o.orderStatus === 'Cancelled').length;
-
-    // Inventory metrics
-    let totalStockUnits = 0;
-    let lowStockVariants = 0;
-    let outOfStockVariants = 0;
-
-    products.forEach((p: Product) => {
-      p.variants.forEach((v) => {
-        totalStockUnits += v.stock;
-        if (v.stock === 0) outOfStockVariants++;
-        else if (v.stock <= 4) lowStockVariants++;
-      });
+  markNotificationAsRead: async (id: string): Promise<void> => {
+    await apiFetch(`/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'PATCH',
     });
+  },
 
-    const salesTimeline: SalesReportData[] = [
-      { period: 'Mon', sales: 4200, orders: 3, delivered: 3, cancelled: 0, failed: 0 },
-      { period: 'Tue', sales: 6850, orders: 5, delivered: 4, cancelled: 1, failed: 0 },
-      { period: 'Wed', sales: 9100, orders: 7, delivered: 6, cancelled: 0, failed: 1 },
-      { period: 'Thu', sales: 11400, orders: 8, delivered: 8, cancelled: 0, failed: 0 },
-      { period: 'Fri', sales: 18500, orders: 14, delivered: 12, cancelled: 1, failed: 1 },
-      { period: 'Sat', sales: 22300, orders: 16, delivered: 14, cancelled: 1, failed: 1 },
-      { period: 'Sun', sales: 14200, orders: 10, delivered: 9, cancelled: 0, failed: 0 },
-    ];
-
-    return {
-      totalSales,
-      totalOrders: orders.length,
-      deliveredCount,
-      cancelledCount,
-      pendingConfirmation,
-      pendingCollection,
-      totalStockUnits,
-      lowStockVariants,
-      outOfStockVariants,
-      salesTimeline,
-      bestSellers: products.filter((p: Product) => p.isBestSeller),
-    };
+  createNotification: async (notif: Omit<AppNotification, 'id' | 'timestamp' | 'isRead'>): Promise<AppNotification> => {
+    return apiFetch<AppNotification>('/notifications', {
+      method: 'POST',
+      body: JSON.stringify(notif),
+    });
   }
 };

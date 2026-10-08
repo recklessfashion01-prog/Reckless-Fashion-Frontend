@@ -68,13 +68,57 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <p className="text-sm text-reckless-muted leading-relaxed font-body max-w-sm">
               We don't follow trends. We create our own. Hand-distressed, heavy-weight streetwear crafted for those who move against the grain.
             </p>
-            <div className="flex items-center space-x-4 pt-2">
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="w-10 h-10 border border-white/20 flex items-center justify-center text-reckless-offwhite hover:border-white hover:text-white hover:bg-white/10 transition-colors" aria-label="Instagram">
-                <Instagram className="w-5 h-5" />
-              </a>
-              <a href="https://tiktok.com" target="_blank" rel="noreferrer" className="w-10 h-10 border border-white/20 flex items-center justify-center text-reckless-offwhite hover:border-white hover:text-white hover:bg-white/10 transition-colors" aria-label="TikTok">
-                <Music2 className="w-5 h-5" />
-              </a>
+
+            {/* Social & Contact Channels */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center gap-3">
+                {/* TikTok Page */}
+                <a
+                  href="https://www.tiktok.com/@reckless.egy?_r=1&_t=ZS-9A3SbDPZvPA"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-3 py-2 border border-white/20 hover:border-reckless-acid bg-black/40 hover:bg-reckless-charcoal text-white transition-all text-xs font-mono group"
+                  aria-label="RECKLESS TikTok"
+                >
+                  <Music2 className="w-4 h-4 text-reckless-acid group-hover:scale-110 transition-transform" />
+                  <span className="font-bold">TIKTOK</span>
+                  <span className="text-[10px] text-reckless-muted">@reckless.egy</span>
+                </a>
+
+                {/* Instagram Page */}
+                <a
+                  href="https://www.instagram.com/reckless.egy?stkn=aHdveHFoMXFlaDVq&utm_source=qr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-3 py-2 border border-white/20 hover:border-pink-500 bg-black/40 hover:bg-reckless-charcoal text-white transition-all text-xs font-mono group"
+                  aria-label="RECKLESS Instagram"
+                >
+                  <Instagram className="w-4 h-4 text-pink-400 group-hover:scale-110 transition-transform" />
+                  <span className="font-bold">INSTAGRAM</span>
+                  <span className="text-[10px] text-reckless-muted">@reckless.egy</span>
+                </a>
+              </div>
+
+              {/* Direct Support Details */}
+              <div className="pt-2 text-xs font-mono space-y-1.5 text-reckless-muted">
+                <div className="flex items-center gap-2">
+                  <span className="text-reckless-acid font-bold">EMAIL:</span>
+                  <a href="mailto:reckless.fashion01@gmail.com" className="text-white hover:underline">
+                    reckless.fashion01@gmail.com
+                  </a>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#25D366] font-bold">WHATSAPP:</span>
+                  <a
+                    href="https://wa.me/201041284366?text=Hi%20RECKLESS,%20I%20have%20an%20inquiry%20regarding%20orders."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-white hover:underline"
+                  >
+                    +20 104 128 4366
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -97,7 +141,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <ul className="space-y-2.5 font-mono text-xs uppercase text-reckless-muted">
               <li><button onClick={() => onNavigate('order-tracking')} className="hover:text-white transition-colors">Track Your Order</button></li>
               <li><button onClick={() => onNavigate('customer-dashboard')} className="hover:text-white transition-colors">My Account</button></li>
-              <li><button onClick={() => onNavigate('shop')} className="hover:text-white transition-colors">Size Guide & Fit</button></li>
+              <li>
+                <a
+                  href="https://wa.me/201041284366?text=Hi%20RECKLESS,%20I%20need%20assistance."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white text-[#25D366] transition-colors flex items-center gap-1"
+                >
+                  WhatsApp Support (+201041284366)
+                </a>
+              </li>
               <li><button onClick={() => onNavigate('order-tracking')} className="hover:text-white transition-colors">Shipping & COD Info</button></li>
               <li><button onClick={() => onNavigate('wishlist')} className="hover:text-white transition-colors">Saved Wishlist</button></li>
             </ul>

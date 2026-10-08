@@ -4,7 +4,6 @@ import { Product, ProductSize } from '../types/product';
 import { Coupon } from '../types/coupon';
 import { storage, STORAGE_KEYS } from '../services/api';
 import { adminService } from '../services/adminService';
-import { mockNotifications } from '../data/mockAuditLogs';
 
 export interface ToastMessage {
   id: string;
@@ -49,8 +48,9 @@ interface StoreContextType {
   openQuickView: (product: Product) => void;
   closeQuickView: () => void;
 
-  markNotificationAsRead: (id: string) => void;
-  addNotification: (notif: Omit<AppNotification, 'id' | 'timestamp' | 'isRead'>) => void;
+  markNotificationAsRead: (id: string) => Promise<void>;
+  addNotification: (notif: Omit<AppNotification, 'id' | 'timestamp' | 'isRead'>) => Promise<void>;
+  refreshNotifications: () => Promise<void>;
 
   showToast: (title: string, message?: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
   removeToast: (id: string) => void;
@@ -58,20 +58,42 @@ interface StoreContextType {
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
-const FREE_SHIPPING_MIN = 1500;
-const STANDARD_SHIPPING_FEE = 60;
-
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [cart, setCart] = useState<CartItem[]>(() => storage.get<CartItem[]>(STORAGE_KEYS.CART, []));
-  const [wishlist, setWishlist] = useState<string[]>(() => storage.get<string[]>(STORAGE_KEYS.WISHLIST, ['prod-01', 'prod-03']));
-  const [notifications, setNotifications] = useState<AppNotification[]>(() => storage.get<AppNotification[]>(STORAGE_KEYS.NOTIFICATIONS, mockNotifications));
+  const [wishlist, setWishlist] = useState<string[]>(() => storage.get<string[]>(STORAGE_KEYS.WISHLIST, []));
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [freeShippingMin, setFreeShippingMin] = useState<number>(1500);
+  const [standardShippingFee, setStandardShippingFee] = useState<number>(60);
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Sync with LocalStorage
+  // Load backend settings and notifications on mount
+  useEffect(() => {
+    adminService.getSettings().then((settings) => {
+      if (settings) {
+        if (settings.freeShippingThreshold) setFreeShippingMin(settings.freeShippingThreshold);
+        if (settings.defaultShippingFee) setStandardShippingFee(settings.defaultShippingFee);
+      }
+    }).catch((err) => console.warn('Could not load backend settings:', err));
+
+    refreshNotifications();
+  }, []);
+
+  const refreshNotifications = async () => {
+    try {
+      const data = await adminService.getNotifications();
+      if (data) {
+        setNotifications(data);
+      }
+    } catch (e) {
+      console.warn('Could not load notifications from backend:', e);
+    }
+  };
+
+  // Sync cart & wishlist with LocalStorage
   useEffect(() => {
     storage.set(STORAGE_KEYS.CART, cart);
   }, [cart]);
@@ -79,10 +101,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     storage.set(STORAGE_KEYS.WISHLIST, wishlist);
   }, [wishlist]);
-
-  useEffect(() => {
-    storage.set(STORAGE_KEYS.NOTIFICATIONS, notifications);
-  }, [notifications]);
 
   // Toast helper
   const showToast = (title: string, message?: string, type: 'success' | 'error' | 'info' | 'warning' = 'info') => {
@@ -101,9 +119,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Calculations
   const subtotal = cart.reduce((sum, item) => sum + (item.salePrice || item.price) * item.quantity, 0);
-  const shippingFee = subtotal >= FREE_SHIPPING_MIN || subtotal === 0 ? 0 : STANDARD_SHIPPING_FEE;
+  const shippingFee = subtotal >= freeShippingMin || subtotal === 0 ? 0 : standardShippingFee;
   const grandTotal = Math.max(0, subtotal - discountAmount + (subtotal > 0 ? shippingFee : 0));
-  const amountForFreeShipping = Math.max(0, FREE_SHIPPING_MIN - subtotal);
+  const amountForFreeShipping = Math.max(0, freeShippingMin - subtotal);
 
   // Recalculate coupon discount if cart subtotal changes
   useEffect(() => {
@@ -155,7 +173,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         productId: product.id,
         productName: product.name,
         productSlug: product.slug,
-        image: product.images[0],
+        image: product.images[0] || '',
         color: colorName,
         colorHex,
         size,
@@ -226,15 +244,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Coupons
   const applyCoupon = async (code: string): Promise<{ success: boolean; message: string }> => {
-    const res = await adminService.validateCoupon(code, subtotal, cart.map((i) => i.productId));
-    if (res.valid && res.coupon) {
-      setAppliedCoupon(res.coupon);
-      setDiscountAmount(res.discountAmount);
-      showToast('Promo Code Applied!', `Discount applied: -${res.discountAmount} EGP`, 'success');
-      return { success: true, message: `Code ${res.coupon.code} applied!` };
-    } else {
-      showToast('Coupon Failed', res.error || 'Invalid coupon code', 'error');
-      return { success: false, message: res.error || 'Invalid code' };
+    try {
+      const res = await adminService.validateCoupon(code, subtotal, cart.map((i) => i.productId));
+      if (res.valid && res.coupon) {
+        setAppliedCoupon(res.coupon);
+        setDiscountAmount(res.discountAmount);
+        showToast('Promo Code Applied!', `Discount applied: -${res.discountAmount} EGP`, 'success');
+        return { success: true, message: `Code ${res.coupon.code} applied!` };
+      } else {
+        showToast('Coupon Failed', res.error || 'Invalid coupon code', 'error');
+        return { success: false, message: res.error || 'Invalid code' };
+      }
+    } catch (e: any) {
+      showToast('Coupon Error', e.message || 'Error validating code', 'error');
+      return { success: false, message: e.message || 'Error validating code' };
     }
   };
 
@@ -249,20 +272,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const closeQuickView = () => setQuickViewProduct(null);
 
   // Notifications
-  const markNotificationAsRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
+  const markNotificationAsRead = async (id: string) => {
+    try {
+      await adminService.markNotificationAsRead(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
+    } catch {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
+    }
   };
 
-  const addNotification = (notif: Omit<AppNotification, 'id' | 'timestamp' | 'isRead'>) => {
-    const newNotif: AppNotification = {
-      ...notif,
-      id: `notif-${Date.now()}`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      isRead: false,
-    };
-    setNotifications((prev) => [newNotif, ...prev]);
+  const addNotification = async (notif: Omit<AppNotification, 'id' | 'timestamp' | 'isRead'>) => {
+    try {
+      const created = await adminService.createNotification(notif);
+      setNotifications((prev) => [created, ...prev]);
+    } catch {
+      const fallback: AppNotification = {
+        ...notif,
+        id: `notif-${Date.now()}`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isRead: false,
+      };
+      setNotifications((prev) => [fallback, ...prev]);
+    }
   };
 
   const unreadNotifsCount = notifications.filter((n) => !n.isRead).length;
@@ -282,7 +317,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         subtotal,
         shippingFee,
         grandTotal,
-        freeShippingThreshold: FREE_SHIPPING_MIN,
+        freeShippingThreshold: freeShippingMin,
         amountForFreeShipping,
         addToCart,
         updateCartQuantity,
@@ -299,6 +334,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         closeQuickView,
         markNotificationAsRead,
         addNotification,
+        refreshNotifications,
         showToast,
         removeToast,
       }}

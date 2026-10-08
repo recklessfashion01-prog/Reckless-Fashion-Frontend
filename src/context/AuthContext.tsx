@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '../types/customer';
-import { mockCustomerUser } from '../data/mockUsers';
 import { authService } from '../services/authService';
 
 type UserRole = 'customer' | 'admin' | 'superadmin';
@@ -11,40 +10,62 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isSuperAdmin: boolean;
-  login: (email: string) => Promise<void>;
-  register: (name: string, email: string, phone: string) => Promise<void>;
+  login: (email: string, password?: string) => Promise<User>;
+  register: (name: string, email: string, phone: string, password?: string) => Promise<User>;
   logout: () => Promise<void>;
   switchRole: (role: UserRole) => void;
   updateProfile: (updated: Partial<User>) => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(mockCustomerUser);
+  const [user, setUser] = useState<User | null>(null);
   const [currentRole, setCurrentRole] = useState<UserRole>('customer');
 
-  useEffect(() => {
-    authService.getCurrentUser().then((u) => {
+  const refreshUser = async () => {
+    try {
+      const u = await authService.getCurrentUser();
       if (u) {
         setUser(u);
+        const r = (u.role || '').toLowerCase();
+        if (r !== 'customer') {
+          setCurrentRole(u.role as any);
+        }
       }
-    });
-  }, []);
-
-  const login = async (email: string) => {
-    const loggedUser = await authService.login(email);
-    setUser(loggedUser);
+    } catch (e) {
+      console.warn('Could not load user from backend API:', e);
+    }
   };
 
-  const register = async (name: string, email: string, phone: string) => {
-    const newUser = await authService.register({ name, email, phone });
+  useEffect(() => {
+    refreshUser();
+  }, []);
+
+  const login = async (email: string, password?: string): Promise<User> => {
+    const loggedUser = await authService.login(email, password);
+    setUser(loggedUser);
+    const r = (loggedUser.role || '').toLowerCase();
+    if (r !== 'customer') {
+      setCurrentRole(loggedUser.role as any);
+    } else {
+      setCurrentRole('customer');
+    }
+    return loggedUser;
+  };
+
+  const register = async (name: string, email: string, phone: string, password?: string): Promise<User> => {
+    const newUser = await authService.register({ name, email, phone, password });
     setUser(newUser);
+    setCurrentRole('customer');
+    return newUser;
   };
 
   const logout = async () => {
     await authService.logout();
     setUser(null);
+    setCurrentRole('customer');
   };
 
   const switchRole = (role: UserRole) => {
@@ -59,19 +80,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(res);
   };
 
+  const userRoleStr = (user?.role || currentRole || '').toLowerCase();
+  const isAdmin = userRoleStr !== 'customer' && userRoleStr !== '';
+  const isSuperAdmin = userRoleStr.includes('super');
+
   return (
     <AuthContext.Provider
       value={{
         user,
         currentRole,
         isAuthenticated: !!user,
-        isAdmin: currentRole === 'admin' || currentRole === 'superadmin',
-        isSuperAdmin: currentRole === 'superadmin',
+        isAdmin,
+        isSuperAdmin,
         login,
         register,
         logout,
         switchRole,
         updateProfile,
+        refreshUser,
       }}
     >
       {children}

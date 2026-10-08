@@ -1,8 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Product } from '../types/product';
-import { mockProducts } from '../data/mockProducts';
 import { productService } from '../services/productService';
-import { storage, STORAGE_KEYS } from '../services/api';
 import { OrderItem } from '../types/order';
 
 interface InventoryContextType {
@@ -20,22 +18,24 @@ interface InventoryContextType {
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [products, setProducts] = useState<Product[]>(() => storage.get<Product[]>(STORAGE_KEYS.PRODUCTS, mockProducts));
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-
-  useEffect(() => {
-    storage.set(STORAGE_KEYS.PRODUCTS, products);
-  }, [products]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const refreshProducts = async () => {
     setIsLoading(true);
     try {
       const data = await productService.getProducts();
-      setProducts(data);
+      setProducts(data || []);
+    } catch (e) {
+      console.warn('Could not load products from backend API:', e);
     } finally {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    refreshProducts();
+  }, []);
 
   const updateVariantStock = async (productId: string, variantId: string, newStock: number) => {
     await productService.updateVariantStock(productId, variantId, newStock);
@@ -74,29 +74,9 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const decrementStockForOrder = async (items: OrderItem[]) => {
-    setProducts((prev) => {
-      const updated = prev.map((p) => {
-        const matchedItems = items.filter((i) => i.productId === p.id);
-        if (matchedItems.length === 0) return p;
-
-        const updatedVariants = p.variants.map((v) => {
-          const itemMatch = matchedItems.find((i) => i.sku === v.sku || (i.color === v.color && i.size === v.size));
-          if (itemMatch) {
-            const nextStock = Math.max(0, v.stock - itemMatch.quantity);
-            return {
-              ...v,
-              stock: nextStock,
-              isAvailable: nextStock > 0,
-            };
-          }
-          return v;
-        });
-
-        return { ...p, variants: updatedVariants };
-      });
-      storage.set(STORAGE_KEYS.PRODUCTS, updated);
-      return updated;
-    });
+    // Inventory stock decrement is handled atomically by backend /orders endpoint!
+    // We simply refresh products from backend to get verified live stock
+    await refreshProducts();
   };
 
   const getProductById = (id: string): Product | undefined => {

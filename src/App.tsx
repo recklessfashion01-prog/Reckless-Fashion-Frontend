@@ -11,7 +11,7 @@ import { Footer } from './components/common/Footer';
 import { CartDrawer } from './components/common/CartDrawer';
 import { QuickViewModal } from './components/common/QuickViewModal';
 import { ToastContainer } from './components/common/ToastContainer';
-import { RoleSwitcher } from './components/common/RoleSwitcher';
+import { WhatsAppButton } from './components/common/WhatsAppButton';
 
 // Customer Pages
 import { HomePage } from './pages/customer/HomePage';
@@ -109,7 +109,7 @@ const MainApp: React.FC = () => {
       case 'forgot-password':
         return <ForgotPasswordPage onNavigate={navigate} />;
       case 'reset-password':
-        return <ResetPasswordPage email={params.email} onNavigate={navigate} />;
+        return <ResetPasswordPage email={params.email} code={params.code} onNavigate={navigate} />;
       case 'customer-dashboard':
         return <CustomerDashboardPage onNavigate={navigate} />;
       case 'customer-profile':
@@ -183,8 +183,8 @@ const MainApp: React.FC = () => {
       {/* Global Toast Alert Notifications */}
       <ToastContainer />
 
-      {/* Perspective / Role Switcher Floating Pill */}
-      <RoleSwitcher onNavigate={navigate} currentPage={currentPage} />
+      {/* Floating WhatsApp Support Assistant */}
+      <WhatsAppButton />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, Heart, Search, Menu, X, User as UserIcon, ShieldAlert, ChevronRight, PackageSearch } from 'lucide-react';
+import { ShoppingBag, Heart, Search, Menu, X, User as UserIcon, ShieldAlert, ChevronRight, PackageSearch, Instagram, Music2 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -316,6 +316,28 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
                   ADMIN PANEL
                 </button>
               )}
+
+              {/* Social Channels in Drawer */}
+              <div className="pt-2 flex items-center justify-center gap-3 border-t border-white/5">
+                <a
+                  href="https://www.tiktok.com/@reckless.egy?_r=1&_t=ZS-9A3SbDPZvPA"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-white/10 text-xs font-mono text-reckless-muted hover:text-white hover:border-white transition-colors"
+                >
+                  <Music2 className="w-3.5 h-3.5 text-reckless-acid" />
+                  <span>TIKTOK</span>
+                </a>
+                <a
+                  href="https://www.instagram.com/reckless.egy?stkn=aHdveHFoMXFlaDVq&utm_source=qr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-white/10 text-xs font-mono text-reckless-muted hover:text-white hover:border-pink-500 transition-colors"
+                >
+                  <Instagram className="w-3.5 h-3.5 text-pink-400" />
+                  <span>INSTAGRAM</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>

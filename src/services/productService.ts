@@ -1,41 +1,59 @@
 import { Product, ProductReview, Category, Collection } from '../types/product';
-import { mockProducts } from '../data/mockProducts';
-import { mockCategories } from '../data/mockCategories';
-import { mockCollections } from '../data/mockCollections';
-import { storage, STORAGE_KEYS, delay } from './api';
+import { apiFetch } from './api';
 
 export const productService = {
-  getProducts: async (): Promise<Product[]> => {
-    await delay(150);
-    return storage.get<Product[]>(STORAGE_KEYS.PRODUCTS, mockProducts);
+  getProducts: async (filters?: {
+    category?: string;
+    collection?: string;
+    search?: string;
+    sort?: string;
+    isNewArrival?: boolean;
+    isBestSeller?: boolean;
+    isActive?: boolean;
+  }): Promise<Product[]> => {
+    const query = new URLSearchParams();
+    if (filters?.category && filters.category !== 'all') query.append('category', filters.category);
+    if (filters?.collection && filters.collection !== 'all') query.append('collection', filters.collection);
+    if (filters?.search) query.append('search', filters.search);
+    if (filters?.sort) query.append('sort', filters.sort);
+    if (filters?.isNewArrival) query.append('isNewArrival', 'true');
+    if (filters?.isBestSeller) query.append('isBestSeller', 'true');
+    if (filters?.isActive !== undefined) query.append('isActive', String(filters.isActive));
+
+    const qs = query.toString();
+    return apiFetch<Product[]>(`/products${qs ? `?${qs}` : ''}`);
   },
 
   getProductBySlug: async (slug: string): Promise<Product | undefined> => {
-    await delay(100);
-    const products = storage.get<Product[]>(STORAGE_KEYS.PRODUCTS, mockProducts);
-    return products.find((p) => p.slug === slug || p.id === slug);
+    try {
+      return await apiFetch<Product>(`/products/${encodeURIComponent(slug)}`);
+    } catch {
+      return undefined;
+    }
   },
 
   getProductById: async (id: string): Promise<Product | undefined> => {
-    await delay(100);
-    const products = storage.get<Product[]>(STORAGE_KEYS.PRODUCTS, mockProducts);
-    return products.find((p) => p.id === id);
+    try {
+      return await apiFetch<Product>(`/products/${encodeURIComponent(id)}`);
+    } catch {
+      return undefined;
+    }
   },
 
   getCategories: async (): Promise<Category[]> => {
-    await delay(100);
-    return storage.get<Category[]>(STORAGE_KEYS.CATEGORIES, mockCategories);
+    return apiFetch<Category[]>('/categories');
   },
 
   getCollections: async (): Promise<Collection[]> => {
-    await delay(100);
-    return storage.get<Collection[]>(STORAGE_KEYS.COLLECTIONS, mockCollections);
+    return apiFetch<Collection[]>('/collections');
   },
 
   getCollectionBySlug: async (slug: string): Promise<Collection | undefined> => {
-    await delay(100);
-    const collections = storage.get<Collection[]>(STORAGE_KEYS.COLLECTIONS, mockCollections);
-    return collections.find((c) => c.slug === slug || c.id === slug);
+    try {
+      return await apiFetch<Collection>(`/collections/${encodeURIComponent(slug)}`);
+    } catch {
+      return undefined;
+    }
   },
 
   submitReview: async (
@@ -43,73 +61,47 @@ export const productService = {
     orderId: string,
     review: Omit<ProductReview, 'id' | 'createdAt' | 'isApproved' | 'orderId'>
   ): Promise<ProductReview> => {
-    await delay(300);
-    const products = storage.get<Product[]>(STORAGE_KEYS.PRODUCTS, mockProducts);
-    const productIndex = products.findIndex((p) => p.id === productId);
-
-    if (productIndex === -1) {
-      throw new Error('Product not found');
-    }
-
-    const newReview: ProductReview = {
-      ...review,
-      id: `rev-${Date.now()}`,
-      orderId,
-      createdAt: new Date().toISOString().split('T')[0],
-      isApproved: true, // auto-approve for demo
-    };
-
-    const targetProduct = { ...products[productIndex] };
-    const updatedReviews = [newReview, ...targetProduct.reviews];
-    
-    // Recalculate average rating
-    const totalRating = updatedReviews.reduce((sum, r) => sum + r.rating, 0);
-    const newRating = Number((totalRating / updatedReviews.length).toFixed(1));
-
-    targetProduct.reviews = updatedReviews;
-    targetProduct.rating = newRating;
-    targetProduct.reviewCount = updatedReviews.length;
-
-    products[productIndex] = targetProduct;
-    storage.set(STORAGE_KEYS.PRODUCTS, products);
-
-    return newReview;
+    return apiFetch<ProductReview>(`/products/${encodeURIComponent(productId)}/reviews`, {
+      method: 'POST',
+      body: JSON.stringify({
+        orderId,
+        userId: review.userId,
+        userName: review.userName,
+        userAvatar: review.userAvatar,
+        rating: review.rating,
+        title: review.title,
+        comment: review.comment,
+        verifiedPurchase: review.verifiedPurchase,
+        fitFeedback: review.fitFeedback,
+        images: review.images,
+      }),
+    });
   },
 
   updateProduct: async (updatedProduct: Product): Promise<Product> => {
-    await delay(200);
-    const products = storage.get<Product[]>(STORAGE_KEYS.PRODUCTS, mockProducts);
-    const index = products.findIndex((p) => p.id === updatedProduct.id);
-
-    if (index !== -1) {
-      products[index] = updatedProduct;
+    if (updatedProduct.id && !updatedProduct.id.startsWith('prod-new')) {
+      return apiFetch<Product>(`/products/${encodeURIComponent(updatedProduct.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(updatedProduct),
+      });
     } else {
-      products.unshift(updatedProduct);
+      return apiFetch<Product>('/products', {
+        method: 'POST',
+        body: JSON.stringify(updatedProduct),
+      });
     }
-
-    storage.set(STORAGE_KEYS.PRODUCTS, products);
-    return updatedProduct;
   },
 
   deleteProduct: async (id: string): Promise<void> => {
-    await delay(200);
-    let products = storage.get<Product[]>(STORAGE_KEYS.PRODUCTS, mockProducts);
-    products = products.filter((p) => p.id !== id);
-    storage.set(STORAGE_KEYS.PRODUCTS, products);
+    await apiFetch(`/products/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
   },
 
   updateVariantStock: async (productId: string, variantId: string, newStock: number): Promise<void> => {
-    await delay(150);
-    const products = storage.get<Product[]>(STORAGE_KEYS.PRODUCTS, mockProducts);
-    const product = products.find((p) => p.id === productId);
-
-    if (product) {
-      const variant = product.variants.find((v) => v.id === variantId);
-      if (variant) {
-        variant.stock = Math.max(0, newStock);
-        variant.isAvailable = variant.stock > 0;
-        storage.set(STORAGE_KEYS.PRODUCTS, products);
-      }
-    }
+    await apiFetch(`/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/stock`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stock: newStock }),
+    });
   }
 };

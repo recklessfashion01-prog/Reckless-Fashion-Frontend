@@ -35,28 +35,44 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
           </div>
         </div>
 
-        <div className="max-w-md mx-auto p-4 bg-black/60 border border-white/10 text-xs font-mono text-reckless-offwhite space-y-2">
-          <p className="font-bold text-white text-sm">
-            Our team will contact you shortly to confirm your order.
+        {/* Email & Phone Dispatch Confirmation Card */}
+        <div className="max-w-xl mx-auto p-5 bg-reckless-charcoal border border-reckless-acid/40 text-left font-mono text-xs space-y-3">
+          <div className="flex items-center gap-2 text-reckless-acid font-bold uppercase text-xs">
+            <ShieldCheck className="w-4 h-4 text-reckless-acid" />
+            <span>AUTOMATED CONFIRMATION EMAIL DISPATCHED</span>
+          </div>
+          <p className="text-white text-[11px] leading-relaxed">
+            An official order receipt & tracking link has been automatically dispatched from <span className="font-bold text-reckless-acid">reckless.fashion01@gmail.com</span> to <span className="font-bold text-white underline">{order?.customerEmail || 'your email'}</span>.
           </p>
-          <p className="text-reckless-muted text-[11px] leading-relaxed">
-            Please keep your phone active at <span className="text-white font-bold">{order?.customerPhone || '010XXXXXXXX'}</span>. A confirmation agent will call you to verify your size and address before courier dispatch.
-          </p>
+          <div className="pt-1 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-reckless-muted">
+            <span>Customer Phone: <strong className="text-white">{order?.customerPhone || '010XXXXXXXX'}</strong></span>
+            <span className="text-reckless-acid">Status: Awaiting Phone Confirmation</span>
+          </div>
         </div>
 
         {/* Primary Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
           <button
             onClick={() => onNavigate('order-tracking', { orderId })}
-            className="w-full sm:w-auto streetwear-btn-primary py-4 px-8 text-xs flex items-center justify-center gap-2"
+            className="w-full sm:w-auto streetwear-btn-primary py-3.5 px-6 text-xs flex items-center justify-center gap-2"
           >
             <Truck className="w-4 h-4" />
             <span>TRACK ORDER TIMELINE</span>
           </button>
 
+          <a
+            href={`https://wa.me/201041284366?text=Hi%20RECKLESS,%20I%20just%20placed%20order%20%23${orderId}.%20Please%20confirm.`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto px-6 py-3.5 bg-[#25D366] hover:bg-[#1EBE5D] text-black font-mono font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg"
+          >
+            <PhoneCall className="w-4 h-4" />
+            <span>WHATSAPP SUPPORT (+20 104 128 4366)</span>
+          </a>
+
           <button
             onClick={() => onNavigate('shop')}
-            className="w-full sm:w-auto streetwear-btn-outline py-4 px-8 text-xs"
+            className="w-full sm:w-auto streetwear-btn-outline py-3.5 px-6 text-xs"
           >
             CONTINUE SHOPPING
           </button>

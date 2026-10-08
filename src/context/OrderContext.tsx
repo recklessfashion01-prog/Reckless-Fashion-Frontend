@@ -1,8 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Order, OrderStatus, CallResult } from '../types/order';
 import { orderService } from '../services/orderService';
-import { mockOrders } from '../data/mockOrders';
-import { storage, STORAGE_KEYS } from '../services/api';
 
 interface OrderContextType {
   orders: Order[];
@@ -27,22 +25,24 @@ interface OrderContextType {
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
 export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [orders, setOrders] = useState<Order[]>(() => storage.get<Order[]>(STORAGE_KEYS.ORDERS, mockOrders));
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const refreshOrders = async () => {
     setIsLoading(true);
     try {
       const data = await orderService.getOrders();
-      setOrders(data);
+      setOrders(data || []);
+    } catch (e) {
+      console.warn('Could not load orders from backend API:', e);
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    storage.set(STORAGE_KEYS.ORDERS, orders);
-  }, [orders]);
+    refreshOrders();
+  }, []);
 
   const createOrder = async (
     orderData: Omit<Order, 'id' | 'createdAt' | 'updatedAt' | 'callHistory' | 'timeline' | 'paymentStatus' | 'internalNotes'>
