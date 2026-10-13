@@ -20,7 +20,7 @@ interface CustomerNavProps {
 
 export const CustomerNav: React.FC<CustomerNavProps> = ({ currentPage, onNavigate }) => {
   const { user, logout } = useAuth();
-  const { wishlist, unreadNotifsCount } = useStore();
+  const { wishlist, unreadNotifsCount, showToast } = useStore();
 
   const links = [
     { id: 'customer-dashboard', label: 'DASHBOARD', icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -34,6 +34,7 @@ export const CustomerNav: React.FC<CustomerNavProps> = ({ currentPage, onNavigat
 
   const handleLogout = async () => {
     await logout();
+    showToast('Logged Out', 'You have been signed out successfully.', 'info');
     onNavigate('home');
   };
 

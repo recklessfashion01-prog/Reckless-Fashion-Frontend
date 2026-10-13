@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { CheckCircle2, Package, PhoneCall, ArrowRight, ShieldCheck, MapPin, Truck } from 'lucide-react';
+import { CheckCircle2, Package, ArrowRight, ShieldCheck, MapPin, Truck } from 'lucide-react';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { Order } from '../../types/order';
 
 interface OrderConfirmationPageProps {
@@ -28,7 +29,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
             CASH ON DELIVERY ORDER RECEIVED
           </span>
           <h1 className="font-bebas text-5xl sm:text-7xl uppercase text-white font-black tracking-wider leading-none">
-            ORDER CONFIRMED
+            ORDER PLACED
           </h1>
           <div className="inline-block p-2 bg-black border border-white/20 font-mono text-lg font-bold text-reckless-acid uppercase mt-2">
             ORDER #{orderId}
@@ -39,14 +40,14 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
         <div className="max-w-xl mx-auto p-5 bg-reckless-charcoal border border-reckless-acid/40 text-left font-mono text-xs space-y-3">
           <div className="flex items-center gap-2 text-reckless-acid font-bold uppercase text-xs">
             <ShieldCheck className="w-4 h-4 text-reckless-acid" />
-            <span>AUTOMATED CONFIRMATION EMAIL DISPATCHED</span>
+            <span>ORDER RECEIPT DISPATCHED TO YOUR EMAIL</span>
           </div>
           <p className="text-white text-[11px] leading-relaxed">
-            An official order receipt & tracking link has been automatically dispatched from <span className="font-bold text-reckless-acid">reckless.fashion01@gmail.com</span> to <span className="font-bold text-white underline">{order?.customerEmail || 'your email'}</span>.
+            An official order receipt & live tracking link has been automatically dispatched from <span className="font-bold text-reckless-acid">reckless.fashion01@gmail.com</span> to <span className="font-bold text-white underline">{order?.customerEmail || 'your email'}</span>.
           </p>
           <div className="pt-1 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-reckless-muted">
             <span>Customer Phone: <strong className="text-white">{order?.customerPhone || '010XXXXXXXX'}</strong></span>
-            <span className="text-reckless-acid">Status: Awaiting Phone Confirmation</span>
+            <span className="text-reckless-acid font-bold">Status: Pending Phone Confirmation</span>
           </div>
         </div>
 
@@ -64,9 +65,9 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
             href={`https://wa.me/201041284366?text=Hi%20RECKLESS,%20I%20just%20placed%20order%20%23${orderId}.%20Please%20confirm.`}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full sm:w-auto px-6 py-3.5 bg-[#25D366] hover:bg-[#1EBE5D] text-black font-mono font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg"
+            className="w-full sm:w-auto px-6 py-3.5 bg-[#25D366] hover:bg-[#1EBE5D] text-black font-mono font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
           >
-            <PhoneCall className="w-4 h-4" />
+            <WhatsAppIcon variant="monochrome" className="w-4 h-4 fill-black" />
             <span>WHATSAPP SUPPORT (+20 104 128 4366)</span>
           </a>
 

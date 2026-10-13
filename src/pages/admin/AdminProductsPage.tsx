@@ -28,7 +28,7 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
   onNavigate,
   initialAction,
 }) => {
-  const { products, saveProduct, deleteProduct } = useInventory();
+  const { products, categories: dbCategories, saveProduct, deleteProduct, refreshCategories } = useInventory();
   const { showToast } = useStore();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,7 +37,21 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [matrixProduct, setMatrixProduct] = useState<Product | null>(null);
 
-  const categories = ['all', 'T-Shirts', 'Hoodies', 'Pants', 'Jackets', 'Accessories'];
+  React.useEffect(() => {
+    refreshCategories();
+  }, []);
+
+  const categories = React.useMemo(() => {
+    const set = new Set<string>();
+    dbCategories.forEach((c) => {
+      if (c.name) set.add(c.name.trim());
+    });
+    products.forEach((p) => {
+      if (p.category) set.add(p.category.trim());
+    });
+    ['T-Shirts', 'Hoodies', 'Pants', 'Jackets', 'Accessories'].forEach((cat) => set.add(cat));
+    return ['all', ...Array.from(set)];
+  }, [dbCategories, products]);
 
   const filteredProducts = products.filter((p) => {
     if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
@@ -167,10 +181,15 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                       </td>
                       <td className="p-3.5 whitespace-nowrap">
                         <span className="font-bold text-white">{product.salePrice || product.price} EGP</span>
-                        {product.salePrice && (
-                          <span className="text-[10px] text-reckless-muted line-through block">
-                            {product.price} EGP
-                          </span>
+                        {product.salePrice && product.salePrice < product.price && (
+                          <div className="flex items-center gap-1.5 mt-0.5 font-mono">
+                            <span className="text-[10px] text-reckless-muted line-through">
+                              {product.price} EGP
+                            </span>
+                            <span className="text-[9px] font-bold px-1 bg-reckless-acid text-black">
+                              -{Math.round(((product.price - product.salePrice) / product.price) * 100)}%
+                            </span>
+                          </div>
                         )}
                       </td>
                       <td className="p-3.5 whitespace-nowrap">

@@ -3,8 +3,10 @@ import { AdminLayout } from '../../components/admin/AdminLayout';
 import { Coupon } from '../../types/coupon';
 import { adminService } from '../../services/adminService';
 import { useStore } from '../../context/StoreContext';
+import { useOrders } from '../../context/OrderContext';
 import { CouponFormModal } from '../../components/admin/CouponFormModal';
-import { Plus, Tag, Trash2, Edit2, CheckCircle2 } from 'lucide-react';
+import { Plus, Tag, Trash2, Edit2, CheckCircle2, FileSpreadsheet, Download } from 'lucide-react';
+import { exportCouponsToExcel } from '../../utils/excelExporter';
 
 interface AdminCouponsPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -12,6 +14,7 @@ interface AdminCouponsPageProps {
 
 export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ onNavigate }) => {
   const { showToast } = useStore();
+  const { orders } = useOrders();
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
@@ -47,16 +50,25 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ onNavigate }
       title="COUPONS & PROMOTIONAL DISCOUNTS"
       subtitle={`ACTIVE PROMOTIONS & CART REDEMPTIONS`}
       actions={
-        <button
-          onClick={() => {
-            setEditingCoupon(null);
-            setModalOpen(true);
-          }}
-          className="streetwear-btn-primary py-2.5 px-4 text-xs flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          <span>NEW PROMO CODE</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => exportCouponsToExcel(coupons, orders)}
+            className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold text-xs uppercase flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>EXPORT COUPONS EXCEL</span>
+          </button>
+          <button
+            onClick={() => {
+              setEditingCoupon(null);
+              setModalOpen(true);
+            }}
+            className="streetwear-btn-primary py-2.5 px-4 text-xs flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            <span>NEW PROMO CODE</span>
+          </button>
+        </div>
       }
     >
       <div className="bg-reckless-card border border-white/10 overflow-hidden font-mono text-xs">

@@ -1,4 +1,4 @@
-import { Product, ProductReview, Category, Collection } from '../types/product';
+import { Product, ProductReview, Category, Collection, ProductInterestAnalytics } from '../types/product';
 import { apiFetch } from './api';
 
 export const productService = {
@@ -40,12 +40,14 @@ export const productService = {
     }
   },
 
-  getCategories: async (): Promise<Category[]> => {
-    return apiFetch<Category[]>('/categories');
+  getCategories: async (isActive?: boolean): Promise<Category[]> => {
+    const qs = isActive !== undefined ? `?isActive=${isActive}` : '';
+    return apiFetch<Category[]>(`/categories${qs}`);
   },
 
-  getCollections: async (): Promise<Collection[]> => {
-    return apiFetch<Collection[]>('/collections');
+  getCollections: async (isActive?: boolean): Promise<Collection[]> => {
+    const qs = isActive !== undefined ? `?isActive=${isActive}` : '';
+    return apiFetch<Collection[]>(`/collections${qs}`);
   },
 
   getCollectionBySlug: async (slug: string): Promise<Collection | undefined> => {
@@ -102,6 +104,58 @@ export const productService = {
     await apiFetch(`/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/stock`, {
       method: 'PATCH',
       body: JSON.stringify({ stock: newStock }),
+    });
+  },
+
+  toggleReviewApproval: async (reviewId: string): Promise<{ success: boolean; isApproved: boolean }> => {
+    return apiFetch<{ success: boolean; isApproved: boolean }>(`/products/reviews/${encodeURIComponent(reviewId)}/approve`, {
+      method: 'PATCH',
+    });
+  },
+
+  deleteReview: async (reviewId: string): Promise<void> => {
+    await apiFetch(`/products/reviews/${encodeURIComponent(reviewId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  getAllReviews: async (): Promise<ProductReview[]> => {
+    return apiFetch<ProductReview[]>('/products/reviews');
+  },
+
+  recordProductView: async (
+    productId: string,
+    viewData?: { userId?: string; userName?: string; userEmail?: string; source?: string }
+  ): Promise<{ success: boolean; viewCount: number; uniqueViewers: number }> => {
+    return apiFetch<{ success: boolean; viewCount: number; uniqueViewers: number }>(
+      `/products/${encodeURIComponent(productId)}/view`,
+      {
+        method: 'POST',
+        body: JSON.stringify(viewData || {}),
+      }
+    );
+  },
+
+  recordProductFavorite: async (
+    productId: string,
+    favData: { userId?: string; userName?: string; userEmail?: string; isFavorite: boolean }
+  ): Promise<{ success: boolean; favoriteCount: number; isFavorite: boolean }> => {
+    return apiFetch<{ success: boolean; favoriteCount: number; isFavorite: boolean }>(
+      `/products/${encodeURIComponent(productId)}/favorite`,
+      {
+        method: 'POST',
+        body: JSON.stringify(favData),
+      }
+    );
+  },
+
+  getProductInterestAnalytics: async (): Promise<ProductInterestAnalytics[]> => {
+    return apiFetch<ProductInterestAnalytics[]>('/products/analytics/interest');
+  },
+
+  resetProductViews: async (): Promise<void> => {
+    await apiFetch('/products/analytics/views', {
+      method: 'DELETE',
     });
   }
 };

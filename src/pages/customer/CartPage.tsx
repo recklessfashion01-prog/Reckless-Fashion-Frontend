@@ -10,8 +10,11 @@ import {
   Check,
   Truck,
   RotateCcw,
+  AlertTriangle,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { useOrders } from '../../context/OrderContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface CartPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -33,6 +36,16 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
     applyCoupon,
     removeCoupon,
   } = useStore();
+  const { orders } = useOrders();
+  const { user } = useAuth();
+
+  const failedOrders = orders.filter(
+    (o) =>
+      (o.userId === user?.id || (user?.phone && o.customerPhone === user.phone) || (user?.email && o.customerEmail === user.email)) &&
+      (o.orderStatus === 'Cancelled' || o.orderStatus === 'Failed Delivery')
+  );
+  const hasFailedOrder = failedOrders.length > 0;
+  const lastFailedOrder = failedOrders[0];
 
   const [couponCode, setCouponCode] = useState('');
   const [applying, setApplying] = useState(false);
@@ -202,10 +215,15 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                         <span className="text-base font-bold text-white">
                           {(item.salePrice || item.price) * item.quantity} EGP
                         </span>
-                        {item.salePrice && (
-                          <span className="block text-xs text-reckless-muted line-through">
-                            {item.price * item.quantity} EGP
-                          </span>
+                        {item.salePrice && item.salePrice < item.price && (
+                          <div className="flex items-center justify-end gap-1.5 mt-0.5">
+                            <span className="text-xs text-reckless-muted line-through">
+                              {item.price * item.quantity} EGP
+                            </span>
+                            <span className="text-[10px] font-bold text-reckless-acid">
+                              (-{Math.round(((item.price - item.salePrice) / item.price) * 100)}%)
+                            </span>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -287,6 +305,19 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                   <span className="text-xl text-reckless-offwhite">{grandTotal} EGP</span>
                 </div>
               </div>
+
+              {/* Notice if customer has previous failed/cancelled order */}
+              {hasFailedOrder && lastFailedOrder && (
+                <div className="p-3 bg-red-950/40 border border-red-500/60 rounded text-[11px] text-red-200 flex items-start gap-2.5 font-mono">
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <span className="font-bold text-red-400 uppercase block">CONTACT VERIFICATION REQUIRED</span>
+                    <p className="leading-snug text-gray-300">
+                      Your previous order #{lastFailedOrder.id} was {lastFailedOrder.orderStatus.toLowerCase()}. You will need to verify your active phone & address at checkout to complete this order.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Checkout Button */}
               <button

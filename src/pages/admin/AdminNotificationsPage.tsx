@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { useStore } from '../../context/StoreContext';
-import { Bell, AlertTriangle, ShoppingBag, Star, Check } from 'lucide-react';
+import { Bell, AlertTriangle, ShoppingBag, Star, Check, Heart } from 'lucide-react';
 
 interface AdminNotificationsPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -31,6 +31,7 @@ export const AdminNotificationsPage: React.FC<AdminNotificationsPageProps> = ({ 
             let icon = <Bell className="w-4 h-4 text-reckless-acid" />;
             if (n.type === 'Low Stock') icon = <AlertTriangle className="w-4 h-4 text-reckless-orange" />;
             if (n.type === 'New Order') icon = <ShoppingBag className="w-4 h-4 text-reckless-acid" />;
+            if (n.type === 'Customer Favorite') icon = <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />;
 
             return (
               <div

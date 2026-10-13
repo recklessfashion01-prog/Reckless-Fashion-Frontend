@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
 import { User, Mail, Phone, Lock, Save, Sparkles } from 'lucide-react';
 import { ProductSize } from '../../types/product';
+import { ImageUploader } from '../../components/common/ImageUploader';
 
 interface CustomerProfilePageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -16,6 +17,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onNavi
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [avatar, setAvatar] = useState(user?.avatar || '');
   const [topSize, setTopSize] = useState<ProductSize>(user?.savedSizes?.tops || 'L');
   const [bottomSize, setBottomSize] = useState<ProductSize>(user?.savedSizes?.bottoms || 'L');
   const [isSaving, setIsSaving] = useState(false);
@@ -28,6 +30,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onNavi
         name,
         email,
         phone,
+        avatar,
         savedSizes: {
           tops: topSize,
           bottoms: bottomSize,
@@ -68,6 +71,17 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onNavi
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5 sm:col-span-2">
+                <ImageUploader
+                  label="PROFILE AVATAR PHOTO"
+                  folder="avatars"
+                  multiple={false}
+                  value={avatar}
+                  onChange={(val) => setAvatar(typeof val === 'string' ? val : val[0] || '')}
+                  helpText="Upload a profile picture from your device (saved to wwwroot/uploads/avatars/)."
+                />
+              </div>
+
               <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-reckless-muted uppercase">FULL NAME</label>
                 <input

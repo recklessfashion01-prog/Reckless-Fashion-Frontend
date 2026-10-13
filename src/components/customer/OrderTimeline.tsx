@@ -1,12 +1,17 @@
-import React from 'react';
-import { CheckCircle2, Clock, Package, Truck, Check, AlertCircle, PhoneCall, XCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { CheckCircle2, Clock, Package, Truck, Check, AlertCircle, PhoneCall, XCircle, Edit3 } from 'lucide-react';
+import { WhatsAppIcon } from '../common/WhatsAppIcon';
 import { Order, OrderStatus } from '../../types/order';
+import { UpdateOrderContactModal } from './UpdateOrderContactModal';
 
 interface OrderTimelineProps {
   order: Order;
+  onRefresh?: () => void;
 }
 
-export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
+export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order, onRefresh }) => {
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+
   const steps: { status: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
     {
       status: 'Pending Confirmation',
@@ -55,53 +60,76 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
   const isNoAnswer = order.orderStatus === 'No Answer';
   const isFailed = order.orderStatus === 'Failed Delivery';
 
+  const rawWaMsg = `Hello RECKLESS Support, I have a problem with my Order #${order.id}. My delivery attempt failed (unreachable/wrong number) and I would like to update my contact information and re-dispatch my order.`;
+  const waUrl = `https://wa.me/201041284366?text=${encodeURIComponent(rawWaMsg)}`;
+
   return (
-    <div className="bg-reckless-card border border-white/10 p-6 sm:p-8 space-y-6">
-      {/* Current Status Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
-        <div>
-          <span className="font-mono text-xs uppercase text-reckless-muted block">CURRENT SHIPMENT STATUS</span>
-          <h3 className="font-display font-extrabold text-2xl uppercase tracking-wider text-white mt-0.5">
-            {order.orderStatus}
-          </h3>
-        </div>
-
-        <div className="font-mono text-xs text-right sm:border-l sm:border-white/10 sm:pl-6">
-          <span className="text-reckless-muted block">ESTIMATED ARRIVAL</span>
-          <span className="text-reckless-acid font-bold uppercase">{order.estimatedDelivery}</span>
-        </div>
-      </div>
-
-      {/* Exception Status Banner if any */}
-      {isCancelled && (
-        <div className="p-4 bg-red-950/40 border border-reckless-red text-reckless-red font-mono text-xs flex items-center gap-3">
-          <XCircle className="w-5 h-5 shrink-0" />
+    <>
+      <div className="bg-reckless-card border border-white/10 p-6 sm:p-8 space-y-6">
+        {/* Current Status Header Banner */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
           <div>
-            <span className="font-bold uppercase">ORDER HAS BEEN CANCELLED</span>
-            <p className="text-white/70 mt-0.5">This order is no longer active. Contact support if you have questions.</p>
+            <span className="font-mono text-xs uppercase text-reckless-muted block">CURRENT SHIPMENT STATUS</span>
+            <h3 className="font-display font-extrabold text-2xl uppercase tracking-wider text-white mt-0.5">
+              {order.orderStatus}
+            </h3>
+          </div>
+
+          <div className="font-mono text-xs text-right sm:border-l sm:border-white/10 sm:pl-6">
+            <span className="text-reckless-muted block">ESTIMATED ARRIVAL</span>
+            <span className="text-reckless-acid font-bold uppercase">{order.estimatedDelivery}</span>
           </div>
         </div>
-      )}
 
-      {isNoAnswer && (
-        <div className="p-4 bg-amber-950/40 border border-reckless-orange text-reckless-orange font-mono text-xs flex items-center gap-3">
-          <PhoneCall className="w-5 h-5 shrink-0" />
-          <div>
-            <span className="font-bold uppercase">UNABLE TO REACH VIA PHONE</span>
-            <p className="text-white/70 mt-0.5">Our team attempted to call you to confirm order delivery. We will retry shortly.</p>
-          </div>
-        </div>
-      )}
+        {/* Failed Delivery / Urgent Action Required Banner */}
+        {(isFailed || isCancelled || isNoAnswer) && (
+          <div className="p-5 bg-red-950/40 border-2 border-red-500 text-white font-mono text-xs space-y-4 rounded shadow-lg">
+            <div className="flex items-start gap-3.5">
+              <div className="p-2 bg-red-600 text-white rounded shrink-0 mt-0.5">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-red-400 uppercase text-sm">
+                    {isFailed
+                      ? '⚠️ DELIVERY ATTEMPT FAILED / CUSTOMER UNREACHABLE'
+                      : isNoAnswer
+                      ? '⚠️ UNABLE TO REACH YOU VIA PHONE'
+                      : '⚠️ ORDER CANCELLED AFTER DELIVERY ATTEMPT'}
+                  </span>
+                </div>
+                <p className="text-gray-200 text-xs leading-relaxed">
+                  Our courier was unable to reach you at <strong>{order.customerPhone}</strong> or deliver to your destination. The mobile number on your order might have a typo, or you were unavailable.
+                </p>
+                <p className="text-gray-300 text-[11px]">
+                  Please update your phone number / address below or chat with our team on WhatsApp to request an immediate re-dispatch before the package is returned.
+                </p>
+              </div>
+            </div>
 
-      {isFailed && (
-        <div className="p-4 bg-red-950/40 border border-reckless-red text-reckless-red font-mono text-xs flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <div>
-            <span className="font-bold uppercase">DELIVERY ATTEMPT FAILED</span>
-            <p className="text-white/70 mt-0.5">Courier was unable to complete delivery. Our support team will reach out to reschedule.</p>
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-red-500/30">
+              <button
+                type="button"
+                onClick={() => setUpdateModalOpen(true)}
+                className="bg-white hover:bg-gray-200 text-black font-bold px-4 py-2.5 rounded text-xs flex items-center gap-2 uppercase tracking-wider transition-colors shadow"
+              >
+                <Edit3 className="w-4 h-4" />
+                <span>UPDATE PHONE & ADDRESS</span>
+              </button>
+
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold px-4 py-2.5 rounded text-xs flex items-center gap-2 uppercase tracking-wider transition-colors shadow"
+              >
+                <WhatsAppIcon variant="monochrome" className="w-4 h-4 fill-black" />
+                <span>CHAT ON WHATSAPP (+20 104 128 4366)</span>
+              </a>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Visual Timeline Steps */}
       {!isCancelled && (
@@ -146,5 +174,15 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
         </div>
       )}
     </div>
-  );
+
+    {updateModalOpen && (
+      <UpdateOrderContactModal
+        order={order}
+        isOpen={updateModalOpen}
+        onClose={() => setUpdateModalOpen(false)}
+        onSuccess={onRefresh}
+      />
+    )}
+  </>
+);
 };

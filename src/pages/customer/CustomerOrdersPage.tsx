@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { CustomerNav } from '../../components/customer/CustomerNav';
 import { useOrders } from '../../context/OrderContext';
 import { useAuth } from '../../context/AuthContext';
+import { useInventory } from '../../context/InventoryContext';
 import { ReviewFormModal } from '../../components/customer/ReviewFormModal';
-import { Package, Truck, ArrowRight, Star, Clock, CheckCircle2 } from 'lucide-react';
-import { OrderItem } from '../../types/order';
+import { UpdateOrderContactModal } from '../../components/customer/UpdateOrderContactModal';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { Package, Truck, ArrowRight, Star, Clock, CheckCircle2, AlertTriangle, MessageSquare } from 'lucide-react';
+import { Order, OrderItem } from '../../types/order';
 
 interface CustomerOrdersPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -13,6 +16,9 @@ interface CustomerOrdersPageProps {
 export const CustomerOrdersPage: React.FC<CustomerOrdersPageProps> = ({ onNavigate }) => {
   const { orders } = useOrders();
   const { user } = useAuth();
+  const { refreshProducts } = useInventory();
+
+  const [selectedUpdateOrder, setSelectedUpdateOrder] = useState<Order | null>(null);
 
   const [reviewModalState, setReviewModalState] = useState<{
     isOpen: boolean;
@@ -77,12 +83,48 @@ export const CustomerOrdersPage: React.FC<CustomerOrdersPageProps> = ({ onNaviga
             <div className="space-y-6">
               {userOrders.map((order) => {
                 const isDelivered = order.orderStatus === 'Delivered';
+                const isFailed = order.orderStatus === 'Cancelled' || order.orderStatus === 'Failed Delivery';
 
                 return (
                   <div
                     key={order.id}
-                    className="bg-reckless-card border border-white/10 p-6 space-y-5 font-mono text-xs"
+                    className={`bg-reckless-card border ${isFailed ? 'border-red-500/50' : 'border-white/10'} p-6 space-y-5 font-mono text-xs`}
                   >
+                    {/* Failure / Cancelled Alert Banner inside Order Card */}
+                    {isFailed && (
+                      <div className="p-4 bg-red-950/40 border border-red-500/60 rounded flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-white">
+                        <div className="flex items-center gap-2.5">
+                          <AlertTriangle className="w-5 h-5 text-red-500 shrink-0" />
+                          <div>
+                            <span className="text-red-400 font-bold uppercase text-xs block">
+                              ATTENTION: ORDER {order.orderStatus.toUpperCase()}
+                            </span>
+                            <span className="text-[11px] text-gray-300">
+                              Courier could not complete delivery. Please update your phone and address to unlock new orders or re-dispatch.
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            onClick={() => setSelectedUpdateOrder(order)}
+                            className="bg-white hover:bg-reckless-offwhite text-black font-bold px-3 py-1.5 rounded text-[11px] uppercase transition-colors"
+                          >
+                            UPDATE INFO
+                          </button>
+                          <a
+                            href={`https://wa.me/201041284366?text=${encodeURIComponent(`Hello RECKLESS Support, my order #${order.id} was ${order.orderStatus.toLowerCase()}. I would like to update my information.`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold px-3 py-1.5 rounded text-[11px] inline-flex items-center gap-1.5 uppercase transition-colors"
+                          >
+                            <WhatsAppIcon variant="monochrome" className="w-3.5 h-3.5 fill-black" />
+                            <span>WHATSAPP</span>
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Order Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/10">
                       <div>
@@ -90,7 +132,7 @@ export const CustomerOrdersPage: React.FC<CustomerOrdersPageProps> = ({ onNaviga
                           <span className="font-display font-bold text-base uppercase text-white">
                             ORDER #{order.id}
                           </span>
-                          <span className="stamp-badge border-reckless-acid/50 text-reckless-acid bg-black text-[10px]">
+                          <span className={`stamp-badge ${isFailed ? 'border-red-500/60 text-red-400 bg-red-950/30' : 'border-reckless-acid/50 text-reckless-acid bg-black'} text-[10px]`}>
                             {order.orderStatus}
                           </span>
                         </div>
@@ -100,6 +142,14 @@ export const CustomerOrdersPage: React.FC<CustomerOrdersPageProps> = ({ onNaviga
                       </div>
 
                       <div className="flex items-center gap-2 self-start sm:self-auto">
+                        {isFailed && (
+                          <button
+                            onClick={() => setSelectedUpdateOrder(order)}
+                            className="px-3.5 py-1.5 bg-red-600 hover:bg-red-500 text-white font-bold transition-colors uppercase"
+                          >
+                            UPDATE DATA
+                          </button>
+                        )}
                         <button
                           onClick={() => onNavigate('order-tracking', { orderId: order.id })}
                           className="px-3.5 py-1.5 border border-white/20 hover:border-white text-white transition-colors"
@@ -164,6 +214,15 @@ export const CustomerOrdersPage: React.FC<CustomerOrdersPageProps> = ({ onNaviga
         </div>
       </div>
 
+      {/* Update Contact Info Modal */}
+      {selectedUpdateOrder && (
+        <UpdateOrderContactModal
+          order={selectedUpdateOrder}
+          isOpen={true}
+          onClose={() => setSelectedUpdateOrder(null)}
+        />
+      )}
+
       {/* Review Modal */}
       <ReviewFormModal
         isOpen={reviewModalState.isOpen}
@@ -171,7 +230,9 @@ export const CustomerOrdersPage: React.FC<CustomerOrdersPageProps> = ({ onNaviga
         productId={reviewModalState.productId}
         productName={reviewModalState.productName}
         orderId={reviewModalState.orderId}
-        onReviewSubmitted={() => {}}
+        onReviewSubmitted={async () => {
+          await refreshProducts();
+        }}
       />
     </div>
   );

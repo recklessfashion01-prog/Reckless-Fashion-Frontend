@@ -1,7 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { ShoppingBag, Heart, Search, Menu, X, User as UserIcon, ShieldAlert, ChevronRight, PackageSearch, Instagram, Music2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  ShoppingBag,
+  Heart,
+  Search,
+  Menu,
+  X,
+  User as UserIcon,
+  ShieldAlert,
+  ChevronRight,
+  ChevronDown,
+  PackageSearch,
+  Instagram,
+  Music2,
+  LogOut,
+  LayoutDashboard,
+  Package,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Flame,
+  ArrowRight,
+} from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
+import { useInventory } from '../../context/InventoryContext';
 
 interface NavbarProps {
   onNavigate: (page: string, params?: any) => void;
@@ -9,12 +31,54 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
-  const { cart, wishlist, openCart } = useStore();
-  const { user, isAdmin } = useAuth();
+  const { cart, wishlist, openCart, showToast } = useStore();
+  const { user, isAdmin, isSuperAdmin, logout } = useAuth();
+  const { categories } = useInventory();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
+  const [mobileShopExpanded, setMobileShopExpanded] = useState(false);
+  const userDropdownRef = useRef<HTMLDivElement>(null);
+  const shopDropdownRef = useRef<HTMLDivElement>(null);
+  const shopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
+        setUserDropdownOpen(false);
+      }
+      if (shopDropdownRef.current && !shopDropdownRef.current.contains(event.target as Node)) {
+        setShopDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleShopMouseEnter = () => {
+    if (shopTimeoutRef.current) {
+      clearTimeout(shopTimeoutRef.current);
+      shopTimeoutRef.current = null;
+    }
+    setShopDropdownOpen(true);
+  };
+
+  const handleShopMouseLeave = () => {
+    shopTimeoutRef.current = setTimeout(() => {
+      setShopDropdownOpen(false);
+    }, 200);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (shopTimeoutRef.current) {
+        clearTimeout(shopTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const wishlistCount = wishlist.length;
@@ -37,16 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
     }
   };
 
-  const navLinks = [
-    { name: 'NEW DROP', page: 'shop', params: { filter: 'new' } },
-    { name: 'SHOP ALL', page: 'shop' },
-    { name: 'HOODIES', page: 'shop', params: { category: 'Hoodies' } },
-    { name: 'TEES', page: 'shop', params: { category: 'T-Shirts' } },
-    { name: 'PANTS', page: 'shop', params: { category: 'Pants' } },
-    { name: 'JACKETS', page: 'shop', params: { category: 'Jackets' } },
-    { name: 'COLLECTIONS', page: 'collections' },
-    { name: 'TRACK ORDER', page: 'order-tracking' },
-  ];
+  const activeCategories = categories.filter((c) => c.isActive);
 
   return (
     <>
@@ -98,21 +153,192 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
             </div>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center space-x-7">
-              {navLinks.map((link) => (
+            <nav className="hidden lg:flex items-center space-x-8">
+              {/* NEW DROP */}
+              <button
+                onClick={() => {
+                  setShopDropdownOpen(false);
+                  onNavigate('shop', { filter: 'new' });
+                }}
+                className={`group flex items-center gap-2 font-display text-sm tracking-widest uppercase transition-all duration-200 hover:text-white relative py-1 ${
+                  currentPage === 'shop' ? 'text-white' : 'text-reckless-muted'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-reckless-acid animate-pulse-slow" />
+                <span>NEW DROP</span>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 bg-reckless-acid text-black font-black leading-none">
+                  HOT
+                </span>
+              </button>
+
+              {/* SHOP WITH DROPDOWN */}
+              <div
+                ref={shopDropdownRef}
+                className="relative"
+                onMouseEnter={handleShopMouseEnter}
+                onMouseLeave={handleShopMouseLeave}
+              >
                 <button
-                  key={link.name}
-                  onClick={() => onNavigate(link.page, link.params)}
-                  className={`font-display text-sm tracking-widest uppercase transition-all duration-200 hover:text-white relative py-1 ${
-                    currentPage === link.page ? 'text-white font-bold' : 'text-reckless-muted'
+                  type="button"
+                  onClick={() => setShopDropdownOpen((prev) => !prev)}
+                  className={`flex items-center gap-1.5 font-display text-sm tracking-widest uppercase transition-all duration-200 hover:text-white relative py-1 ${
+                    shopDropdownOpen || currentPage === 'shop'
+                      ? 'text-white font-bold'
+                      : 'text-reckless-muted'
                   }`}
+                  aria-expanded={shopDropdownOpen}
                 >
-                  {link.name}
-                  {currentPage === link.page && (
-                    <span className="absolute bottom-0 left-0 w-full h-[2px] bg-reckless-offwhite animate-fade-in" />
+                  <span>SHOP</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      shopDropdownOpen ? 'rotate-180 text-reckless-acid' : 'text-reckless-muted'
+                    }`}
+                  />
+                  {(currentPage === 'shop' || shopDropdownOpen) && (
+                    <span className="absolute bottom-0 left-0 w-full h-[2px] bg-reckless-acid animate-fade-in" />
                   )}
                 </button>
-              ))}
+
+                {/* Dropdown Panel */}
+                {shopDropdownOpen && (
+                  <div
+                    className="absolute left-1/2 -translate-x-1/2 top-full pt-3 z-50 animate-fade-in"
+                    style={{ width: '580px' }}
+                  >
+                    <div className="bg-reckless-dark/95 backdrop-blur-xl border border-white/20 border-t-2 border-t-reckless-acid shadow-[0_20px_50px_rgba(0,0,0,0.9)] p-5">
+                      <div className="grid grid-cols-12 gap-5">
+                        {/* Quick Explore Column (5 cols) */}
+                        <div className="col-span-5 border-r border-white/10 pr-4 flex flex-col justify-between">
+                          <div>
+                            <div className="font-mono text-[10px] uppercase tracking-widest text-reckless-muted mb-3 flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 bg-reckless-acid inline-block" />
+                              EXPLORE
+                            </div>
+
+                            <div className="space-y-1">
+                              <button
+                                onClick={() => {
+                                  setShopDropdownOpen(false);
+                                  onNavigate('shop');
+                                }}
+                                className="w-full flex items-center justify-between px-3 py-2 text-left font-display text-sm tracking-wider uppercase text-white hover:bg-white/10 hover:text-reckless-acid transition-all group"
+                              >
+                                <span className="font-bold">ALL PIECES</span>
+                                <ArrowRight className="w-3.5 h-3.5 text-white/40 group-hover:text-reckless-acid group-hover:translate-x-1 transition-all" />
+                              </button>
+
+                              <button
+                                onClick={() => {
+                                  setShopDropdownOpen(false);
+                                  onNavigate('shop', { filter: 'new' });
+                                }}
+                                className="w-full flex items-center justify-between px-3 py-2 text-left font-display text-sm tracking-wider uppercase text-reckless-offwhite hover:bg-white/10 hover:text-white transition-all group"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Sparkles className="w-3.5 h-3.5 text-reckless-acid" />
+                                  NEW ARRIVALS
+                                </span>
+                                <span className="text-[9px] font-mono px-1.5 py-0.5 bg-reckless-acid text-black font-black">
+                                  NEW
+                                </span>
+                              </button>
+
+                              <button
+                                onClick={() => {
+                                  setShopDropdownOpen(false);
+                                  onNavigate('shop', { filter: 'sale' });
+                                }}
+                                className="w-full flex items-center justify-between px-3 py-2 text-left font-display text-sm tracking-wider uppercase text-reckless-offwhite hover:bg-white/10 hover:text-white transition-all group"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Flame className="w-3.5 h-3.5 text-reckless-accent" />
+                                  ON SALE
+                                </span>
+                                <span className="text-[9px] font-mono px-1.5 py-0.5 bg-reckless-accent/20 text-reckless-accent border border-reckless-accent/30 font-bold">
+                                  SALE
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Underground Brand Statement */}
+                          <div className="mt-4 pt-3 border-t border-white/10 bg-black/40 p-2.5">
+                            <p className="font-mono text-[9px] text-reckless-muted tracking-widest uppercase">
+                              RECKLESS ARCHIVE
+                            </p>
+                            <p className="font-bebas text-xs tracking-wider text-white mt-0.5">
+                              PREMIUM HEAVYWEIGHT STREETWEAR
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Categories Column (7 cols) */}
+                        <div className="col-span-7">
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="font-mono text-[10px] uppercase tracking-widest text-reckless-muted flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 bg-white inline-block" />
+                              CATEGORIES ({activeCategories.length})
+                            </div>
+                            <span className="font-mono text-[9px] text-reckless-muted">
+                              FILTER BY TYPE
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-1.5 max-h-[260px] overflow-y-auto pr-1">
+                            {activeCategories.map((cat) => (
+                              <button
+                                key={cat.id}
+                                onClick={() => {
+                                  setShopDropdownOpen(false);
+                                  onNavigate('shop', { category: cat.name });
+                                }}
+                                className="flex items-center justify-between px-2.5 py-2 text-left font-display text-xs tracking-widest uppercase text-reckless-offwhite hover:text-white hover:bg-white/10 hover:border-l-2 hover:border-reckless-acid transition-all group"
+                              >
+                                <span className="truncate group-hover:text-reckless-acid transition-colors">
+                                  {cat.name}
+                                </span>
+                                <ChevronRight className="w-3.5 h-3.5 text-white/20 group-hover:text-reckless-acid group-hover:translate-x-0.5 transition-all shrink-0 ml-1" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* COLLECTIONS */}
+              <button
+                onClick={() => {
+                  setShopDropdownOpen(false);
+                  onNavigate('collections');
+                }}
+                className={`font-display text-sm tracking-widest uppercase transition-all duration-200 hover:text-white relative py-1 ${
+                  currentPage === 'collections' ? 'text-white font-bold' : 'text-reckless-muted'
+                }`}
+              >
+                COLLECTIONS
+                {currentPage === 'collections' && (
+                  <span className="absolute bottom-0 left-0 w-full h-[2px] bg-reckless-offwhite animate-fade-in" />
+                )}
+              </button>
+
+              {/* TRACK ORDER */}
+              <button
+                onClick={() => {
+                  setShopDropdownOpen(false);
+                  onNavigate('order-tracking');
+                }}
+                className={`font-display text-sm tracking-widest uppercase transition-all duration-200 hover:text-white relative py-1 ${
+                  currentPage === 'order-tracking' ? 'text-white font-bold' : 'text-reckless-muted'
+                }`}
+              >
+                TRACK ORDER
+                {currentPage === 'order-tracking' && (
+                  <span className="absolute bottom-0 left-0 w-full h-[2px] bg-reckless-offwhite animate-fade-in" />
+                )}
+              </button>
             </nav>
 
             {/* Right Action Icons */}
@@ -157,22 +383,149 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
                 )}
               </button>
 
-              {/* Account / Auth Button */}
-              <button
-                type="button"
-                onClick={() => onNavigate(user ? 'customer-dashboard' : 'login')}
-                className="hidden sm:flex items-center gap-1.5 p-2 text-reckless-offwhite hover:text-white hover:bg-white/5 transition-colors"
-                aria-label="Account"
-              >
-                <UserIcon className="w-5 h-5" />
-                {user && (
-                  <span className="font-mono text-xs max-w-[80px] truncate hidden md:inline">
-                    {user.name.split(' ')[0]}
-                  </span>
-                )}
-              </button>
+              {/* Account Dropdown or Login Button */}
+              {user ? (
+                <div className="relative hidden sm:block" ref={userDropdownRef}>
+                  <button
+                    type="button"
+                    onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                    className="flex items-center gap-2 px-2.5 py-1.5 border border-white/15 bg-reckless-card text-white hover:border-white hover:bg-white/5 transition-all text-xs font-mono"
+                    aria-label="User Menu"
+                  >
+                    <div className="w-5 h-5 bg-reckless-acid text-black font-bold flex items-center justify-center text-[10px] rounded-none">
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="max-w-[100px] truncate font-bold text-white">
+                      {user.name.split(' ')[0]}
+                    </span>
+                    <ChevronDown className={`w-3.5 h-3.5 text-reckless-muted transition-transform ${userDropdownOpen ? 'rotate-180 text-white' : ''}`} />
+                  </button>
 
-              {/* Admin Portal shortcut if admin */}
+                  {/* Dropdown Menu */}
+                  {userDropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-64 bg-reckless-dark border border-white/20 shadow-2xl p-2 font-mono text-xs z-50 animate-fade-in divide-y divide-white/10">
+                      {/* User Info Header */}
+                      <div className="p-2.5 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-white truncate max-w-[140px] text-xs">
+                            {user.name}
+                          </span>
+                          <span className="stamp-badge border-reckless-acid/50 text-reckless-acid text-[9px] bg-black">
+                            {user.role?.toUpperCase() || 'MEMBER'}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-reckless-muted truncate">
+                          {user.email}
+                        </p>
+                      </div>
+
+                      {/* Navigation Links */}
+                      <div className="py-1.5 space-y-0.5">
+                        <button
+                          onClick={() => {
+                            setUserDropdownOpen(false);
+                            onNavigate('customer-dashboard');
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-reckless-offwhite hover:bg-white/10 hover:text-white transition-colors"
+                        >
+                          <LayoutDashboard className="w-3.5 h-3.5 text-reckless-acid" />
+                          <span>DASHBOARD</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setUserDropdownOpen(false);
+                            onNavigate('customer-orders');
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-reckless-offwhite hover:bg-white/10 hover:text-white transition-colors"
+                        >
+                          <Package className="w-3.5 h-3.5 text-white" />
+                          <span>MY ORDERS</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setUserDropdownOpen(false);
+                            onNavigate('customer-addresses');
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-reckless-offwhite hover:bg-white/10 hover:text-white transition-colors"
+                        >
+                          <MapPin className="w-3.5 h-3.5 text-reckless-muted" />
+                          <span>SAVED ADDRESSES</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setUserDropdownOpen(false);
+                            onNavigate('wishlist');
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-reckless-offwhite hover:bg-white/10 hover:text-white transition-colors"
+                        >
+                          <Heart className="w-3.5 h-3.5 text-reckless-accent" />
+                          <span>SAVED PIECES ({wishlistCount})</span>
+                        </button>
+                      </div>
+
+                      {/* Admin Links if Staff */}
+                      {isAdmin && (
+                        <div className="py-1.5 space-y-0.5">
+                          <button
+                            onClick={() => {
+                              setUserDropdownOpen(false);
+                              onNavigate('admin-dashboard');
+                            }}
+                            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-reckless-acid hover:bg-reckless-acid hover:text-black font-bold transition-colors"
+                          >
+                            <ShieldAlert className="w-3.5 h-3.5" />
+                            <span>ADMIN WORKSPACE</span>
+                          </button>
+
+                          {isSuperAdmin && (
+                            <button
+                              onClick={() => {
+                                setUserDropdownOpen(false);
+                                onNavigate('admin-super');
+                              }}
+                              className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-amber-400 hover:bg-amber-400 hover:text-black font-bold transition-colors"
+                            >
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              <span>SUPER ADMIN CONSOLE</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Direct Logout Option */}
+                      <div className="pt-1.5">
+                        <button
+                          onClick={async () => {
+                            setUserDropdownOpen(false);
+                            await logout();
+                            showToast('Logged Out', 'You have been signed out successfully.', 'info');
+                            onNavigate('home');
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-red-400 hover:bg-red-950/50 hover:text-red-300 font-bold transition-colors"
+                        >
+                          <LogOut className="w-3.5 h-3.5 text-red-500" />
+                          <span>LOGOUT ACCOUNT</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('login')}
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 border border-white/20 text-reckless-offwhite hover:border-white hover:text-white transition-colors text-xs font-mono"
+                  aria-label="Account Login"
+                >
+                  <UserIcon className="w-4 h-4" />
+                  <span>LOGIN</span>
+                </button>
+              )}
+
+              {/* Admin Portal shortcut badge if admin */}
               {isAdmin && (
                 <button
                   type="button"
@@ -263,21 +616,92 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
               </div>
             </form>
 
-            {/* Nav links */}
-            <div className="flex flex-col space-y-4 py-2">
-              {navLinks.map((link) => (
+            {/* Mobile Nav links */}
+            <div className="flex flex-col space-y-1 py-2">
+              {/* NEW DROP */}
+              <button
+                onClick={() => {
+                  onNavigate('shop', { filter: 'new' });
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between py-3 text-left font-display text-base tracking-widest uppercase hover:text-white border-b border-white/5 text-reckless-offwhite"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-reckless-acid animate-pulse-slow" />
+                  NEW DROP
+                </span>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 bg-reckless-acid text-black font-black">
+                  HOT
+                </span>
+              </button>
+
+              {/* SHOP ACCORDION */}
+              <div className="border-b border-white/5">
                 <button
-                  key={link.name}
-                  onClick={() => {
-                    onNavigate(link.page, link.params);
-                    setMobileMenuOpen(false);
-                  }}
-                  className="flex items-center justify-between py-2 text-left font-display text-base tracking-widest uppercase hover:text-white hover:translate-x-1 transition-all border-b border-white/5 text-reckless-offwhite"
+                  type="button"
+                  onClick={() => setMobileShopExpanded(!mobileShopExpanded)}
+                  className="w-full flex items-center justify-between py-3 text-left font-display text-base tracking-widest uppercase hover:text-white text-reckless-offwhite"
                 >
-                  <span>{link.name}</span>
-                  <ChevronRight className="w-4 h-4 text-white/30" />
+                  <span>SHOP</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      mobileShopExpanded ? 'rotate-180 text-reckless-acid' : 'text-white/40'
+                    }`}
+                  />
                 </button>
-              ))}
+
+                {mobileShopExpanded && (
+                  <div className="pl-3 pb-3 space-y-1 border-l-2 border-reckless-acid/40 ml-2 animate-fade-in my-1">
+                    <button
+                      onClick={() => {
+                        onNavigate('shop');
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full flex items-center justify-between py-1.5 text-left font-mono text-xs tracking-wider text-reckless-acid hover:text-white"
+                    >
+                      <span>→ VIEW ALL PIECES</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                    {activeCategories.map((c) => (
+                      <button
+                        key={c.id}
+                        onClick={() => {
+                          onNavigate('shop', { category: c.name });
+                          setMobileMenuOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between py-1.5 text-left font-display text-sm tracking-widest uppercase text-reckless-muted hover:text-white transition-colors"
+                      >
+                        <span className="truncate">{c.name}</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-white/20" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* COLLECTIONS */}
+              <button
+                onClick={() => {
+                  onNavigate('collections');
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between py-3 text-left font-display text-base tracking-widest uppercase hover:text-white border-b border-white/5 text-reckless-offwhite"
+              >
+                <span>COLLECTIONS</span>
+                <ChevronRight className="w-4 h-4 text-white/30" />
+              </button>
+
+              {/* TRACK ORDER */}
+              <button
+                onClick={() => {
+                  onNavigate('order-tracking');
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between py-3 text-left font-display text-base tracking-widest uppercase hover:text-white border-b border-white/5 text-reckless-offwhite"
+              >
+                <span>TRACK ORDER</span>
+                <ChevronRight className="w-4 h-4 text-white/30" />
+              </button>
             </div>
 
             {/* Account & Admin buttons */}
@@ -310,10 +734,25 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
                     onNavigate('admin-dashboard');
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full streetwear-btn-primary py-2.5 text-xs bg-reckless-acid text-black flex items-center justify-center gap-2"
+                  className="w-full streetwear-btn-primary py-2.5 text-xs bg-reckless-acid text-black flex items-center justify-center gap-2 font-bold"
                 >
                   <ShieldAlert className="w-4 h-4" />
                   ADMIN PANEL
+                </button>
+              )}
+
+              {user && (
+                <button
+                  onClick={async () => {
+                    setMobileMenuOpen(false);
+                    await logout();
+                    showToast('Logged Out', 'You have been signed out successfully.', 'info');
+                    onNavigate('home');
+                  }}
+                  className="w-full py-2.5 text-xs flex items-center justify-center gap-2 bg-red-950/60 border border-red-500/40 text-red-300 font-bold uppercase hover:bg-red-900/80 transition-colors"
+                >
+                  <LogOut className="w-4 h-4 text-red-400" />
+                  <span>LOGOUT</span>
                 </button>
               )}
 

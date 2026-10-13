@@ -16,6 +16,19 @@ interface OrderContextType {
     nextStatus?: OrderStatus
   ) => Promise<Order>;
   addInternalNote: (orderId: string, note: string, adminName: string) => Promise<Order>;
+  updateOrderContactInfo: (
+    orderId: string,
+    data: {
+      customerName?: string;
+      customerPhone: string;
+      customerEmail?: string;
+      shippingAddress: any;
+      customerNotes?: string;
+      requestRedelivery?: boolean;
+      updatedBy?: string;
+    }
+  ) => Promise<Order>;
+  sendFailedDeliveryAlert: (orderId: string) => Promise<{ success: boolean; message: string }>;
   getOrderById: (orderId: string) => Order | undefined;
   getUserOrders: (userId: string, userPhone?: string) => Order[];
   trackOrder: (orderId: string, phone?: string) => Promise<Order | undefined>;
@@ -82,6 +95,27 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return updated;
   };
 
+  const updateOrderContactInfo = async (
+    orderId: string,
+    data: {
+      customerName?: string;
+      customerPhone: string;
+      customerEmail?: string;
+      shippingAddress: any;
+      customerNotes?: string;
+      requestRedelivery?: boolean;
+      updatedBy?: string;
+    }
+  ): Promise<Order> => {
+    const updated = await orderService.updateOrderContactInfo(orderId, data);
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+    return updated;
+  };
+
+  const sendFailedDeliveryAlert = async (orderId: string): Promise<{ success: boolean; message: string }> => {
+    return orderService.sendFailedDeliveryAlert(orderId);
+  };
+
   const getOrderById = (orderId: string): Order | undefined => {
     return orders.find((o) => o.id.toLowerCase() === orderId.toLowerCase());
   };
@@ -105,6 +139,8 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateOrderStatus,
         logCallCustomer,
         addInternalNote,
+        updateOrderContactInfo,
+        sendFailedDeliveryAlert,
         getOrderById,
         getUserOrders,
         trackOrder,
@@ -123,3 +159,4 @@ export const useOrders = (): OrderContextType => {
   }
   return context;
 };
+

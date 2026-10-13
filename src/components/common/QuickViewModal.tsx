@@ -103,14 +103,22 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ onNavigate }) =>
             </div>
 
             {/* Price */}
-            <div className="flex items-baseline gap-3">
-              <span className="font-mono text-2xl font-bold text-white">
+            <div className="flex flex-wrap items-center gap-3 font-mono">
+              <span className="text-2xl font-black text-white">
                 {product.salePrice || product.price} EGP
               </span>
-              {product.salePrice && (
-                <span className="font-mono text-base text-reckless-muted line-through">
-                  {product.price} EGP
-                </span>
+              {product.salePrice && product.salePrice < product.price && (
+                <>
+                  <span className="text-base text-reckless-muted line-through decoration-white/40">
+                    {product.price} EGP
+                  </span>
+                  <span className="inline-flex items-center px-2 py-0.5 bg-reckless-acid text-black font-black text-xs uppercase tracking-wider">
+                    -{Math.round(((product.price - product.salePrice) / product.price) * 100)}% OFF
+                  </span>
+                  <span className="inline-flex items-center px-2 py-0.5 border border-white/20 bg-white/5 text-reckless-offwhite text-xs font-bold uppercase tracking-wider">
+                    SAVE {product.price - product.salePrice} EGP
+                  </span>
+                </>
               )}
             </div>
 
@@ -146,15 +154,11 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ onNavigate }) =>
                 <span className="text-reckless-muted">
                   SIZE: <span className="text-white font-bold">{selectedSize}</span>
                 </span>
-                <span className="text-[11px]">
-                  {isOutOfStock ? (
-                    <span className="text-reckless-red font-bold uppercase">OUT OF STOCK</span>
-                  ) : currentStock <= 4 ? (
-                    <span className="text-reckless-orange font-bold uppercase">ONLY {currentStock} LEFT</span>
-                  ) : (
-                    <span className="text-reckless-acid font-bold uppercase">IN STOCK ({currentStock} AVAILABLE)</span>
-                  )}
-                </span>
+                {isOutOfStock && (
+                  <span className="text-[11px] text-reckless-red font-bold uppercase">
+                    OUT OF STOCK
+                  </span>
+                )}
               </div>
 
               <div className="grid grid-cols-5 gap-2">
@@ -179,7 +183,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ onNavigate }) =>
                       {s}
                       {isSizeOOS && (
                         <span className="absolute -top-1.5 -right-1.5 font-mono text-[8px] bg-red-950 text-red-400 px-1 border border-red-800 uppercase no-underline">
-                          0
+                          OOS
                         </span>
                       )}
                     </button>

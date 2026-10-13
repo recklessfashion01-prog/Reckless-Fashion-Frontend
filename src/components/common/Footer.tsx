@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Instagram, Music2, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
+import { WhatsAppIcon } from './WhatsAppIcon';
 import { useStore } from '../../context/StoreContext';
 
 interface FooterProps {
@@ -108,6 +109,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
+                  <WhatsAppIcon variant="branded" className="w-4 h-4 shrink-0" />
                   <span className="text-[#25D366] font-bold">WHATSAPP:</span>
                   <a
                     href="https://wa.me/201041284366?text=Hi%20RECKLESS,%20I%20have%20an%20inquiry%20regarding%20orders."
@@ -146,9 +148,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   href="https://wa.me/201041284366?text=Hi%20RECKLESS,%20I%20need%20assistance."
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-white text-[#25D366] transition-colors flex items-center gap-1"
+                  className="hover:text-white text-[#25D366] transition-colors flex items-center gap-1.5"
                 >
-                  WhatsApp Support (+201041284366)
+                  <WhatsAppIcon variant="monochrome" className="w-3.5 h-3.5 fill-[#25D366]" />
+                  <span>WhatsApp Support (+201041284366)</span>
                 </a>
               </li>
               <li><button onClick={() => onNavigate('order-tracking')} className="hover:text-white transition-colors">Shipping & COD Info</button></li>

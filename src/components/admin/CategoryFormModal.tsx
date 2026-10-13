@@ -3,6 +3,8 @@ import { X, FolderTree } from 'lucide-react';
 import { Category } from '../../types/product';
 import { adminService } from '../../services/adminService';
 import { useStore } from '../../context/StoreContext';
+import { useInventory } from '../../context/InventoryContext';
+import { ImageUploader } from '../common/ImageUploader';
 
 interface CategoryFormModalProps {
   category?: Category | null;
@@ -18,6 +20,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
   onSuccess,
 }) => {
   const { showToast } = useStore();
+  const { refreshCategories } = useInventory();
   const isEditing = !!category;
 
   const [name, setName] = useState(category?.name || '');
@@ -49,6 +52,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
     };
 
     await adminService.saveCategory(payload);
+    await refreshCategories();
     showToast('Category Saved', `Category ${payload.name} saved!`, 'success');
     if (onSuccess) onSuccess();
     onClose();
@@ -110,13 +114,13 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-reckless-muted uppercase">COVER IMAGE URL</label>
-            <input
-              type="url"
-              required
+            <ImageUploader
+              label="CATEGORY COVER PHOTO"
+              folder="categories"
+              multiple={false}
               value={image}
-              onChange={(e) => setImage(e.target.value)}
-              className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-white focus:outline-none"
+              onChange={(val) => setImage(typeof val === 'string' ? val : val[0] || '')}
+              helpText="Upload category cover photo from your device (saved to wwwroot/uploads/categories/)."
             />
           </div>
 

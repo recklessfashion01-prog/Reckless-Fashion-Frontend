@@ -1,5 +1,5 @@
 import React from 'react';
-import { Ruler, Plus, Minus, AlertCircle, CheckCircle2, Flame } from 'lucide-react';
+import { Ruler, Plus, Minus, AlertCircle } from 'lucide-react';
 import { Product, ProductColor, ProductSize, ProductVariant } from '../../types/product';
 
 interface VariantSelectorProps {
@@ -104,40 +104,28 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
                 }`}
               >
                 <span>{s}</span>
-                {isSizeOOS ? (
+                {isSizeOOS && (
                   <span className="absolute -top-1.5 -right-1.5 font-mono text-[8px] bg-red-950 text-red-400 px-1 border border-red-800 uppercase no-underline">
                     OOS
                   </span>
-                ) : sizeVariant && sizeVariant.stock <= 4 ? (
-                  <span className="absolute -top-1.5 -right-1.5 font-mono text-[8px] bg-amber-950 text-amber-300 px-1 border border-amber-800 uppercase">
-                    {sizeVariant.stock}
-                  </span>
-                ) : null}
+                )}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Variant Live Stock Feedback */}
-      <div className="p-3 bg-reckless-card border border-white/10 flex items-center justify-between text-xs font-mono">
-        <span className="text-reckless-muted uppercase">STOCK AVAILABILITY:</span>
-        <div>
-          {isOutOfStock ? (
-            <span className="text-reckless-red font-bold flex items-center gap-1.5 uppercase">
-              <AlertCircle className="w-4 h-4" /> OUT OF STOCK ({selectedColor} / {selectedSize})
-            </span>
-          ) : currentStock <= 4 ? (
-            <span className="text-reckless-orange font-bold flex items-center gap-1.5 uppercase animate-pulse">
-              <Flame className="w-4 h-4" /> LOW STOCK: ONLY {currentStock} LEFT IN WAREHOUSE
-            </span>
-          ) : (
-            <span className="text-reckless-acid font-bold flex items-center gap-1.5 uppercase">
-              <CheckCircle2 className="w-4 h-4" /> IN STOCK ({currentStock} AVAILABLE FOR DISPATCH)
-            </span>
-          )}
+      {/* Show ONLY if Out of Stock */}
+      {isOutOfStock && (
+        <div className="p-3 bg-red-950/30 border border-red-900/50 flex items-center justify-between text-xs font-mono animate-fade-in">
+          <span className="text-red-400 font-bold flex items-center gap-1.5 uppercase">
+            <AlertCircle className="w-4 h-4 text-reckless-accent" /> OUT OF STOCK ({selectedColor} / {selectedSize})
+          </span>
+          <span className="text-[10px] text-reckless-muted uppercase tracking-wider">
+            UNAVAILABLE
+          </span>
         </div>
-      </div>
+      )}
 
       {/* Quantity Selector */}
       {!isOutOfStock && (

@@ -184,10 +184,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                         <span className="font-mono text-xs font-bold text-white">
                           {(item.salePrice || item.price) * item.quantity} EGP
                         </span>
-                        {item.salePrice && (
-                          <span className="block text-[10px] text-reckless-muted line-through font-mono">
-                            {item.price * item.quantity} EGP
-                          </span>
+                        {item.salePrice && item.salePrice < item.price && (
+                          <div className="flex items-center justify-end gap-1 font-mono">
+                            <span className="text-[10px] text-reckless-muted line-through">
+                              {item.price * item.quantity} EGP
+                            </span>
+                            <span className="text-[9px] font-bold text-reckless-acid">
+                              (-{Math.round(((item.price - item.salePrice) / item.price) * 100)}%)
+                            </span>
+                          </div>
                         )}
                       </div>
                     </div>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Truck, ArrowRight, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { useStore } from '../../context/StoreContext';
 import { useOrders } from '../../context/OrderContext';
 import { useInventory } from '../../context/InventoryContext';
@@ -13,7 +14,7 @@ interface CheckoutPageProps {
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
   const { cart, subtotal, shippingFee, grandTotal, appliedCoupon, discountAmount, clearCart, showToast, addNotification } = useStore();
-  const { createOrder } = useOrders();
+  const { createOrder, orders } = useOrders();
   const { decrementStockForOrder } = useInventory();
   const { user } = useAuth();
 
@@ -27,6 +28,28 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
   const [apartmentFloor, setApartmentFloor] = useState('Apt 402, 4th Floor');
   const [notes, setNotes] = useState('Please call 15 minutes prior to delivery.');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Check for previous cancelled or failed delivery orders
+  const previousFailedOrders = orders.filter(
+    (o) =>
+      (o.userId === user?.id || (user?.phone && (o.customerPhone === user.phone || o.shippingAddress.phoneNumber === user.phone)) || (user?.email && o.customerEmail === user.email)) &&
+      (o.orderStatus === 'Cancelled' || o.orderStatus === 'Failed Delivery')
+  );
+  const lastFailedOrder = previousFailedOrders[0];
+
+  // Has the contact data been updated/verified (either by admin in CRM/notes, or customer modified phone/address)?
+  const isVerifiedByAdmin = lastFailedOrder?.internalNotes?.some(
+    (n) => n.includes('verified & updated by Admin') || n.includes('Contact information updated')
+  );
+
+  const cleanCurrentPhone = phoneNumber.replace(/[^0-9]/g, '');
+  const cleanFailedPhone = lastFailedOrder ? (lastFailedOrder.customerPhone || lastFailedOrder.shippingAddress.phoneNumber).replace(/[^0-9]/g, '') : '';
+  const isSamePhone = cleanCurrentPhone.length > 0 && cleanCurrentPhone === cleanFailedPhone;
+  const isSameAddress = lastFailedOrder && fullAddress.trim().toLowerCase() === lastFailedOrder.shippingAddress.fullAddress.trim().toLowerCase();
+
+  // Block ONLY if the customer is still using the exact same unverified phone and address AND not yet verified by Admin!
+  const isBlocked = !!lastFailedOrder && !isVerifiedByAdmin && isSamePhone && isSameAddress;
+  const isUpdatedOrVerified = !!lastFailedOrder && (isVerifiedByAdmin || !isSamePhone || !isSameAddress);
 
   const governorates = ALL_GOVERNORATE_NAMES;
   const availableDistricts = getDistrictsForGovernorate(governorate);
@@ -63,6 +86,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
     const cleanPhone = phoneNumber.replace(/[^0-9+]/g, '');
     if (cleanPhone.length < 9) {
       showToast('Invalid Phone', 'Please provide a valid active mobile phone number for confirmation.', 'warning');
+      return;
+    }
+
+    if (isBlocked) {
+      showToast(
+        'Admin Verification Required',
+        `Your previous order (#${lastFailedOrder.id}) was ${lastFailedOrder.orderStatus.toLowerCase()}. Please contact our support on WhatsApp (+20 104 128 4366) so an admin can verify your delivery data, or enter your new active contact details.`,
+        'error'
+      );
       return;
     }
 
@@ -111,6 +143,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
         orderStatus: 'Pending Confirmation',
         estimatedDelivery: '2-4 Business Days',
         customerNotes: notes.trim() || undefined,
+        confirmedUpdatedInfo: isUpdatedOrVerified,
       });
 
       // Automatically decrement stock
@@ -131,12 +164,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
 
       // Navigate to order confirmation
       onNavigate('order-confirmation', { orderId: newOrder.id, order: newOrder });
-    } catch (err) {
-      showToast('Order Failed', 'Failed to place order. Please try again.', 'error');
+    } catch (err: any) {
+      showToast('Order Blocked', err.message || 'Failed to place order. Please verify your contact information.', 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const rawWaMsg = lastFailedOrder
+    ? `Hello RECKLESS Support, I am on the checkout page. My previous order #${lastFailedOrder.id} was ${lastFailedOrder.orderStatus.toLowerCase()} and I would like assistance with my delivery information.`
+    : 'Hello RECKLESS Support, I would like assistance with my order checkout.';
+  const waUrl = `https://wa.me/201041284366?text=${encodeURIComponent(rawWaMsg)}`;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
@@ -151,6 +189,67 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
           CHECKOUT & DELIVERY DETAILS
         </h1>
       </div>
+
+      {/* Contact Verification Notice: Blocked vs Updated / Admin-Verified */}
+      {isBlocked && (
+        <div className="p-5 bg-red-950/40 border-2 border-red-500 rounded text-white font-mono text-xs space-y-3.5 shadow-2xl animate-fade-in">
+          <div className="flex items-start justify-between gap-4 flex-col sm:flex-row">
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-red-600 rounded shrink-0 mt-0.5">
+                <AlertCircle className="w-6 h-6 text-white" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-red-400 uppercase text-sm">
+                    ⚠️ CONTACT VERIFICATION REQUIRED (PREVIOUS ORDER #{lastFailedOrder?.id} WAS {lastFailedOrder?.orderStatus.toUpperCase()})
+                  </span>
+                </div>
+                <p className="text-gray-200 text-xs leading-relaxed">
+                  Our courier records show that your previous order <strong>#{lastFailedOrder?.id}</strong> could not be delivered due to phone/address reachability issues.
+                </p>
+                <p className="text-gray-300 text-[11px]">
+                  To unblock checkout, please message our support team on WhatsApp so an administrator can verify and update your information with you, or enter your new active contact details below.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold px-4 py-2.5 rounded text-xs inline-flex items-center gap-2 uppercase tracking-wider transition-colors shadow"
+            >
+              <WhatsAppIcon variant="monochrome" className="w-4 h-4 fill-black" />
+              <span>CHAT ON WHATSAPP (+20 104 128 4366)</span>
+            </a>
+          </div>
+        </div>
+      )}
+
+      {isUpdatedOrVerified && (
+        <div className="p-4 bg-emerald-950/40 border-2 border-emerald-500/60 rounded text-white font-mono text-xs space-y-1.5 shadow-xl animate-fade-in flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-emerald-600 text-black rounded shrink-0">
+              <CheckCircle2 className="w-5 h-5 text-black" />
+            </div>
+            <div>
+              <span className="font-bold text-emerald-400 uppercase text-xs block">
+                {isVerifiedByAdmin
+                  ? '✓ CONTACT DETAILS VERIFIED BY SUPPORT / ADMIN — READY FOR CHECKOUT'
+                  : '✓ UPDATED CONTACT DETAILS ENTERED — CHECKOUT UNBLOCKED'}
+              </span>
+              <p className="text-emerald-100/90 text-[11px]">
+                {isVerifiedByAdmin
+                  ? 'Your contact and delivery information has been verified and updated by our support team. No further confirmation required.'
+                  : 'You have entered new contact details different from previous failed deliveries. Proceed directly to checkout.'}
+              </p>
+            </div>
+          </div>
+          <span className="stamp-badge border-emerald-400/50 text-emerald-400 bg-black text-[10px]">
+            READY TO DISPATCH
+          </span>
+        </div>
+      )}
 
       <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left Form: Delivery Address (7 cols) */}
@@ -361,9 +460,19 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full streetwear-btn-primary py-4 text-sm flex items-center justify-center gap-2 group mt-4 font-black"
+              className={`w-full py-4 text-sm flex items-center justify-center gap-2 group mt-4 font-black transition-all ${
+                isBlocked
+                  ? 'bg-red-700 hover:bg-red-600 text-white border border-red-400 cursor-not-allowed'
+                  : 'streetwear-btn-primary'
+              }`}
             >
-              <span>{isSubmitting ? 'CONFIRMING ORDER...' : 'PLACE ORDER (CASH ON DELIVERY)'}</span>
+              <span>
+                {isBlocked
+                  ? '⚠️ CONTACT WHATSAPP SUPPORT OR UPDATE DETAILS'
+                  : isSubmitting
+                  ? 'CONFIRMING ORDER...'
+                  : 'PLACE ORDER (CASH ON DELIVERY)'}
+              </span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
 

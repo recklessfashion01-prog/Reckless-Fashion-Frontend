@@ -1,18 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { ArrowRight, Flame } from 'lucide-react';
-import { Collection } from '../../types/product';
-import { productService } from '../../services/productService';
+import { useInventory } from '../../context/InventoryContext';
 
 interface CollectionsPageProps {
   onNavigate: (page: string, params?: any) => void;
 }
 
 export const CollectionsPage: React.FC<CollectionsPageProps> = ({ onNavigate }) => {
-  const [collections, setCollections] = useState<Collection[]>([]);
-
-  useEffect(() => {
-    productService.getCollections().then(setCollections);
-  }, []);
+  const { collections } = useInventory();
+  const activeCollections = collections.filter((c) => c.isActive);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
@@ -33,7 +29,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ onNavigate }) 
 
       {/* Collections Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {collections.map((col) => (
+        {activeCollections.map((col) => (
           <div
             key={col.id}
             onClick={() => onNavigate('collection-detail', { slug: col.slug })}

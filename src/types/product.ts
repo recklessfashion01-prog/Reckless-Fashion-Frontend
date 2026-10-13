@@ -57,7 +57,46 @@ export interface Product {
   reviews: ProductReview[];
   rating: number;
   reviewCount: number;
+  viewCount?: number;
+  uniqueViewersCount?: number;
+  lastViewedAt?: string;
   createdAt: string;
+}
+
+export interface RecentViewer {
+  userId?: string;
+  userName: string;
+  userEmail?: string;
+  viewedAt: string;
+}
+
+export interface RecentFavorite {
+  userId?: string;
+  userName: string;
+  userEmail?: string;
+  favoritedAt: string;
+}
+
+export interface ProductInterestAnalytics {
+  productId: string;
+  productName: string;
+  slug: string;
+  category: string;
+  collection: string;
+  price: number;
+  salePrice?: number;
+  image: string;
+  stock: number;
+  viewCount: number;
+  uniqueViewersCount: number;
+  lastViewedAt?: string;
+  unitsSold: number;
+  totalRevenue: number;
+  conversionRate: number;
+  priorityBadge: string;
+  favoriteCount: number;
+  recentViewers: RecentViewer[];
+  recentFavoritedBy: RecentFavorite[];
 }
 
 export interface Category {

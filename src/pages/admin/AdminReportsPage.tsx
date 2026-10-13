@@ -3,7 +3,14 @@ import { AdminLayout } from '../../components/admin/AdminLayout';
 import { adminService } from '../../services/adminService';
 import { useOrders } from '../../context/OrderContext';
 import { useInventory } from '../../context/InventoryContext';
-import { BarChart3, TrendingUp, DollarSign, Package, AlertTriangle, Users, CheckCircle2, XCircle } from 'lucide-react';
+import { BarChart3, TrendingUp, DollarSign, Package, AlertTriangle, Users, CheckCircle2, XCircle, FileSpreadsheet, Download, Boxes } from 'lucide-react';
+import { ExcelExportModal } from '../../components/admin/ExcelExportModal';
+import {
+  exportCustomersToExcel,
+  exportOrdersToExcel,
+  exportMoneyFlowsToExcel,
+  exportInventoryToExcel,
+} from '../../utils/excelExporter';
 
 interface AdminReportsPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -14,6 +21,7 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ onNavigate }
   const { products } = useInventory();
   const [reportData, setReportData] = useState<any>(null);
   const [timeframe, setTimeframe] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   useEffect(() => {
     adminService.getReportsData().then(setReportData);
@@ -39,18 +47,27 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ onNavigate }
       title="ANALYTICS & FINANCIAL REPORTS"
       subtitle="REAL-TIME CASH ON DELIVERY REPORTING & WAREHOUSE DISPATCH VELOCITY"
       actions={
-        <div className="flex bg-black border border-white/20 p-0.5 font-mono text-xs">
-          {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((tf) => (
-            <button
-              key={tf}
-              onClick={() => setTimeframe(tf)}
-              className={`px-3 py-1 uppercase ${
-                timeframe === tf ? 'bg-white text-black font-bold' : 'text-reckless-muted hover:text-white'
-              }`}
-            >
-              {tf}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsExportModalOpen(true)}
+            className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold text-xs uppercase flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>EXPORT EXCEL SHEETS</span>
+          </button>
+          <div className="flex bg-black border border-white/20 p-0.5 font-mono text-xs">
+            {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((tf) => (
+              <button
+                key={tf}
+                onClick={() => setTimeframe(tf)}
+                className={`px-3 py-1 uppercase ${
+                  timeframe === tf ? 'bg-white text-black font-bold' : 'text-reckless-muted hover:text-white'
+                }`}
+              >
+                {tf}
+              </button>
+            ))}
+          </div>
         </div>
       }
     >
@@ -223,7 +240,91 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ onNavigate }
             </table>
           </div>
         </div>
+
+        {/* Excel & Spreadsheet Extraction Section */}
+        <div className="bg-gradient-to-r from-emerald-950/40 via-black to-reckless-card border border-emerald-500/30 p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
+                <h3 className="font-display font-black text-lg text-white uppercase tracking-wider">
+                  EXCEL & FINANCIAL DATA EXTRACTION CENTER
+                </h3>
+              </div>
+              <p className="text-reckless-muted text-xs mt-1">
+                Extract complete CRM records, courier logistics fulfillment, cashflow logs, and SKU matrix into Microsoft Excel & Google Sheets.
+              </p>
+            </div>
+            <button
+              onClick={() => setIsExportModalOpen(true)}
+              className="px-5 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-black font-display font-black text-xs uppercase tracking-wider flex items-center gap-2 self-start sm:self-auto active:scale-95 transition-all"
+            >
+              <Download className="w-4 h-4" />
+              <span>OPEN EXTRACTION CENTER</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <button
+              onClick={() => exportCustomersToExcel(orders)}
+              className="p-3.5 bg-reckless-black/80 border border-white/10 hover:border-emerald-400/50 flex items-center justify-between transition-all group text-left"
+            >
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-white font-bold text-xs uppercase group-hover:text-emerald-400">
+                  <Users className="w-3.5 h-3.5 text-reckless-acid" /> CUSTOMERS EXCEL
+                </div>
+                <div className="text-reckless-muted text-[10px]">CRM, Lifetime Value, Phone & Address</div>
+              </div>
+              <Download className="w-4 h-4 text-reckless-muted group-hover:text-emerald-400 ml-2 flex-shrink-0" />
+            </button>
+
+            <button
+              onClick={() => exportOrdersToExcel(orders)}
+              className="p-3.5 bg-reckless-black/80 border border-white/10 hover:border-emerald-400/50 flex items-center justify-between transition-all group text-left"
+            >
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-white font-bold text-xs uppercase group-hover:text-emerald-400">
+                  <Package className="w-3.5 h-3.5 text-reckless-accent" /> ORDERS MASTER
+                </div>
+                <div className="text-reckless-muted text-[10px]">Tracking, Line Items & Courier Notes</div>
+              </div>
+              <Download className="w-4 h-4 text-reckless-muted group-hover:text-emerald-400 ml-2 flex-shrink-0" />
+            </button>
+
+            <button
+              onClick={() => exportMoneyFlowsToExcel(orders)}
+              className="p-3.5 bg-reckless-black/80 border border-white/10 hover:border-emerald-400/50 flex items-center justify-between transition-all group text-left"
+            >
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-white font-bold text-xs uppercase group-hover:text-emerald-400">
+                  <DollarSign className="w-3.5 h-3.5 text-emerald-400" /> MONEY FLOWS (COD)
+                </div>
+                <div className="text-reckless-muted text-[10px]">Financial Ledger, Pipeline & Net GMV</div>
+              </div>
+              <Download className="w-4 h-4 text-reckless-muted group-hover:text-emerald-400 ml-2 flex-shrink-0" />
+            </button>
+
+            <button
+              onClick={() => exportInventoryToExcel(products)}
+              className="p-3.5 bg-reckless-black/80 border border-white/10 hover:border-emerald-400/50 flex items-center justify-between transition-all group text-left"
+            >
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-white font-bold text-xs uppercase group-hover:text-emerald-400">
+                  <Boxes className="w-3.5 h-3.5 text-amber-400" /> INVENTORY MATRIX
+                </div>
+                <div className="text-reckless-muted text-[10px]">SKUs, Barcodes & Asset Valuation</div>
+              </div>
+              <Download className="w-4 h-4 text-reckless-muted group-hover:text-emerald-400 ml-2 flex-shrink-0" />
+            </button>
+          </div>
+        </div>
       </div>
+
+      {/* Excel Export Modal */}
+      <ExcelExportModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+      />
     </AdminLayout>
   );
 };

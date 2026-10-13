@@ -10,13 +10,9 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
-  const { products } = useInventory();
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { products, categories: allCategories } = useInventory();
 
-  useEffect(() => {
-    productService.getCategories().then(setCategories);
-  }, []);
-
+  const activeCategories = allCategories.filter((c) => c.isActive);
   const newDropProducts = products.filter((p) => p.isNewArrival && p.isActive).slice(0, 4);
   const bestSellerProducts = products.filter((p) => p.isBestSeller && p.isActive).slice(0, 4);
 
@@ -112,7 +108,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {categories.map((cat) => (
+          {activeCategories.map((cat) => (
             <div
               key={cat.id}
               onClick={() => onNavigate('shop', { category: cat.name })}

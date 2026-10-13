@@ -88,4 +88,5 @@ export interface Order {
   internalNotes: string[]; // Internal admin notes, NEVER visible to customer
   callHistory: CallHistoryEntry[];
   timeline: OrderTimelineStep[];
+  confirmedUpdatedInfo?: boolean;
 }

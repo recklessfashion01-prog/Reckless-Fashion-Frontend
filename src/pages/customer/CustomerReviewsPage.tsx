@@ -11,7 +11,7 @@ interface CustomerReviewsPageProps {
 }
 
 export const CustomerReviewsPage: React.FC<CustomerReviewsPageProps> = ({ onNavigate }) => {
-  const { products } = useInventory();
+  const { products, refreshProducts } = useInventory();
   const { orders } = useOrders();
   const { user } = useAuth();
 
@@ -40,8 +40,8 @@ export const CustomerReviewsPage: React.FC<CustomerReviewsPageProps> = ({ onNavi
 
   // Collect all customer reviews from products
   const customerReviews = products.flatMap((p) =>
-    p.reviews
-      .filter((r) => r.userId === user?.id || r.userName === user?.name)
+    (p.reviews || [])
+      .filter((r) => r.userId === user?.id || (user?.name && r.userName === user?.name))
       .map((r) => ({ ...r, productName: p.name, productSlug: p.slug }))
   );
 
@@ -149,7 +149,18 @@ export const CustomerReviewsPage: React.FC<CustomerReviewsPageProps> = ({ onNavi
                         </div>
                       </div>
 
-                      <span className="text-[10px] text-reckless-muted">{rev.createdAt}</span>
+                      <div className="flex flex-col items-end gap-1.5">
+                        {rev.isApproved ? (
+                          <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider">
+                            ● PUBLISHED IN STORE
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider animate-pulse">
+                            ⏳ UNDER MODERATION
+                          </span>
+                        )}
+                        <span className="text-[10px] text-reckless-muted">{rev.createdAt}</span>
+                      </div>
                     </div>
 
                     <h4 className="font-bold text-white uppercase text-xs">{rev.title}</h4>
@@ -176,7 +187,9 @@ export const CustomerReviewsPage: React.FC<CustomerReviewsPageProps> = ({ onNavi
         productId={reviewModalState.productId}
         productName={reviewModalState.productName}
         orderId={reviewModalState.orderId}
-        onReviewSubmitted={() => {}}
+        onReviewSubmitted={async () => {
+          await refreshProducts();
+        }}
       />
     </div>
   );

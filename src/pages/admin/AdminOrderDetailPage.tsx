@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { useOrders } from '../../context/OrderContext';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
 import { OrderStatus } from '../../types/order';
 import { CallCustomerModal } from '../../components/admin/CallCustomerModal';
+import { UpdateOrderContactModal } from '../../components/customer/UpdateOrderContactModal';
 import {
   ArrowLeft,
   PhoneCall,
@@ -17,6 +19,9 @@ import {
   User,
   Phone,
   FileText,
+  Mail,
+  MessageSquare,
+  Edit3,
 } from 'lucide-react';
 
 interface AdminOrderDetailPageProps {
@@ -28,13 +33,15 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({
   orderId,
   onNavigate,
 }) => {
-  const { getOrderById, updateOrderStatus, addInternalNote } = useOrders();
+  const { getOrderById, updateOrderStatus, addInternalNote, sendFailedDeliveryAlert } = useOrders();
   const { user } = useAuth();
   const { showToast } = useStore();
 
   const [callModalOpen, setCallModalOpen] = useState(false);
+  const [updateContactModalOpen, setUpdateContactModalOpen] = useState(false);
   const [newInternalNote, setNewInternalNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+  const [sendingAlert, setSendingAlert] = useState(false);
 
   const order = getOrderById(orderId);
 
@@ -64,6 +71,22 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({
     showToast('Status Updated', `Order #${order.id} status changed to ${newStatus}`, 'success');
   };
 
+  const handleSendFailedDeliveryNotice = async () => {
+    if (!order.customerEmail) {
+      showToast('No Email', 'This order does not have an email address recorded.', 'warning');
+      return;
+    }
+    setSendingAlert(true);
+    try {
+      const res = await sendFailedDeliveryAlert(order.id);
+      showToast('Delivery Alert Dispatched', res.message, 'success');
+    } catch (e: any) {
+      showToast('Dispatch Failed', e.message || 'Could not send failed delivery email.', 'error');
+    } finally {
+      setSendingAlert(false);
+    }
+  };
+
   const handleAddInternalNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newInternalNote.trim()) return;
@@ -78,6 +101,9 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({
     }
   };
 
+  const rawWaMsg = `Hello ${order.customerName}, this is RECKLESS Streetwear Customer Support regarding your Order #${order.id}. Our courier attempted delivery but was unable to reach you. Please confirm your updated address and delivery time so we can re-dispatch.`;
+  const waUrl = `https://wa.me/${order.customerPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(rawWaMsg)}`;
+
   return (
     <AdminLayout
       currentPage="admin-orders"
@@ -85,13 +111,43 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({
       title={`ORDER MANAGEMENT #${order.id}`}
       subtitle={`PLACED ON ${order.createdAt} /// CASH ON DELIVERY`}
       actions={
-        <button
-          onClick={() => setCallModalOpen(true)}
-          className="streetwear-btn-primary py-2.5 px-4 text-xs flex items-center gap-2 bg-reckless-acid text-black font-bold"
-        >
-          <PhoneCall className="w-4 h-4" />
-          <span>CALL CUSTOMER</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setCallModalOpen(true)}
+            className="streetwear-btn-primary py-2.5 px-4 text-xs flex items-center gap-2 bg-reckless-acid text-black font-bold"
+          >
+            <PhoneCall className="w-4 h-4" />
+            <span>CALL CUSTOMER</span>
+          </button>
+
+          <button
+            onClick={handleSendFailedDeliveryNotice}
+            disabled={sendingAlert}
+            className="streetwear-btn-outline py-2.5 px-3 text-xs flex items-center gap-1.5 border-red-500 text-red-400 hover:bg-red-500/10"
+            title="Dispatch emergency email notice requesting customer to update phone/address"
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>{sendingAlert ? 'SENDING...' : 'EMAIL FAILED NOTICE'}</span>
+          </button>
+
+          <button
+            onClick={() => setUpdateContactModalOpen(true)}
+            className="streetwear-btn-outline py-2.5 px-3 text-xs flex items-center gap-1.5"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+            <span>EDIT ADDRESS</span>
+          </button>
+
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="py-2.5 px-3 text-xs bg-[#25D366] text-black font-bold flex items-center gap-1.5 rounded hover:bg-[#20bd5a] uppercase"
+          >
+            <WhatsAppIcon variant="monochrome" className="w-3.5 h-3.5 fill-black" />
+            <span>WHATSAPP</span>
+          </a>
+        </div>
       }
     >
       <div className="space-y-6">
@@ -365,6 +421,15 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({
           isOpen={callModalOpen}
           onClose={() => setCallModalOpen(false)}
           onSuccess={() => setCallModalOpen(false)}
+        />
+      )}
+
+      {/* Update Contact / Address Modal */}
+      {updateContactModalOpen && (
+        <UpdateOrderContactModal
+          order={order}
+          isOpen={updateContactModalOpen}
+          onClose={() => setUpdateContactModalOpen(false)}
         />
       )}
     </AdminLayout>

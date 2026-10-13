@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, RotateCcw, Check, Filter } from 'lucide-react';
 import { ProductSize } from '../../types/product';
+import { useInventory } from '../../context/InventoryContext';
 
 export interface FilterState {
   category: string[];
@@ -30,7 +31,9 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   onClose,
   totalResultsCount,
 }) => {
-  const categories = ['T-Shirts', 'Hoodies', 'Pants', 'Jackets', 'Accessories'];
+  const { categories: inventoryCategories } = useInventory();
+  const activeCategoryList = inventoryCategories.filter((c) => c.isActive).map((c) => c.name);
+  const categories = activeCategoryList.length > 0 ? activeCategoryList : ['T-Shirts', 'Hoodies', 'Pants', 'Jackets', 'Accessories'];
   const sizes: ProductSize[] = ['S', 'M', 'L', 'XL', 'XXL'];
   const colorOptions = [
     { name: 'Black', hex: '#0a0a0a' },

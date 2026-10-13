@@ -4,6 +4,8 @@ import { Collection } from '../../types/product';
 import { productService } from '../../services/productService';
 import { adminService } from '../../services/adminService';
 import { useStore } from '../../context/StoreContext';
+import { useInventory } from '../../context/InventoryContext';
+import { ImageUploader } from '../../components/common/ImageUploader';
 import { Plus, Edit2, Flame, ExternalLink, X } from 'lucide-react';
 
 interface AdminCollectionsPageProps {
@@ -12,6 +14,7 @@ interface AdminCollectionsPageProps {
 
 export const AdminCollectionsPage: React.FC<AdminCollectionsPageProps> = ({ onNavigate }) => {
   const { showToast } = useStore();
+  const { refreshCollections: refreshGlobalCollections, refreshProducts } = useInventory();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
@@ -27,6 +30,7 @@ export const AdminCollectionsPage: React.FC<AdminCollectionsPageProps> = ({ onNa
   const fetchCollections = async () => {
     const data = await productService.getCollections();
     setCollections(data);
+    refreshGlobalCollections();
   };
 
   useEffect(() => {
@@ -196,13 +200,13 @@ export const AdminCollectionsPage: React.FC<AdminCollectionsPageProps> = ({ onNa
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-reckless-muted uppercase">HERO / BANNER IMAGE URL</label>
-                <input
-                  type="url"
-                  required
+                <ImageUploader
+                  label="HERO / BANNER COVER PHOTO"
+                  folder="collections"
+                  multiple={false}
                   value={bannerImage}
-                  onChange={(e) => setBannerImage(e.target.value)}
-                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-white focus:outline-none"
+                  onChange={(val) => setBannerImage(typeof val === 'string' ? val : val[0] || '')}
+                  helpText="Upload drop hero/banner from your device (saved to wwwroot/uploads/collections/)."
                 />
               </div>
 

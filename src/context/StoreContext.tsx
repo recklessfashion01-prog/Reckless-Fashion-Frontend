@@ -4,6 +4,8 @@ import { Product, ProductSize } from '../types/product';
 import { Coupon } from '../types/coupon';
 import { storage, STORAGE_KEYS } from '../services/api';
 import { adminService } from '../services/adminService';
+import { productService } from '../services/productService';
+import { useAuth } from './AuthContext';
 
 export interface ToastMessage {
   id: string;
@@ -59,6 +61,7 @@ interface StoreContextType {
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
   const [cart, setCart] = useState<CartItem[]>(() => storage.get<CartItem[]>(STORAGE_KEYS.CART, []));
   const [wishlist, setWishlist] = useState<string[]>(() => storage.get<string[]>(STORAGE_KEYS.WISHLIST, []));
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -232,9 +235,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const exists = prev.includes(productId);
       if (exists) {
         showToast('Removed from Wishlist', 'Item removed from your saved list.', 'info');
+        // Notify backend that favorite was removed
+        productService
+          .recordProductFavorite(productId, {
+            userId: user?.id,
+            userName: user?.name,
+            userEmail: user?.email,
+            isFavorite: false,
+          })
+          .catch(() => {});
         return prev.filter((id) => id !== productId);
       } else {
         showToast('Saved to Wishlist', 'Item added to your saved streetwear list.', 'success');
+        // Notify backend & alert admin in real-time that customer favorited this piece
+        productService
+          .recordProductFavorite(productId, {
+            userId: user?.id,
+            userName: user?.name,
+            userEmail: user?.email,
+            isFavorite: true,
+          })
+          .then(() => {
+            // Refresh admin notifications if an admin is watching
+            refreshNotifications();
+          })
+          .catch(() => {});
         return [...prev, productId];
       }
     });

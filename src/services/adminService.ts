@@ -164,5 +164,25 @@ export const adminService = {
       method: 'POST',
       body: JSON.stringify(notif),
     });
+  },
+
+  // --- CUSTOMER CRM & CONTACT VERIFICATION ---
+  updateCustomerContact: async (data: {
+    customerName: string;
+    originalPhone: string;
+    newPhone?: string;
+    secondaryPhone?: string;
+    email?: string;
+    governorate: string;
+    city: string;
+    fullAddress: string;
+    apartmentFloor?: string;
+    adminNotes?: string;
+    adminName?: string;
+  }): Promise<{ success: boolean; message: string; ordersUpdated: number }> => {
+    return apiFetch<{ success: boolean; message: string; ordersUpdated: number }>('/admin/customers/update-contact', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
   }
 };

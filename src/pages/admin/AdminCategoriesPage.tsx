@@ -4,6 +4,7 @@ import { Category } from '../../types/product';
 import { productService } from '../../services/productService';
 import { adminService } from '../../services/adminService';
 import { useStore } from '../../context/StoreContext';
+import { useInventory } from '../../context/InventoryContext';
 import { CategoryFormModal } from '../../components/admin/CategoryFormModal';
 import { Plus, Edit2, Trash2, FolderTree } from 'lucide-react';
 
@@ -13,6 +14,7 @@ interface AdminCategoriesPageProps {
 
 export const AdminCategoriesPage: React.FC<AdminCategoriesPageProps> = ({ onNavigate }) => {
   const { showToast } = useStore();
+  const { refreshCategories: refreshGlobalCategories, refreshProducts } = useInventory();
   const [categories, setCategories] = useState<Category[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -20,6 +22,7 @@ export const AdminCategoriesPage: React.FC<AdminCategoriesPageProps> = ({ onNavi
   const fetchCategories = async () => {
     const data = await productService.getCategories();
     setCategories(data);
+    refreshGlobalCategories();
   };
 
   useEffect(() => {
@@ -31,6 +34,7 @@ export const AdminCategoriesPage: React.FC<AdminCategoriesPageProps> = ({ onNavi
     await adminService.saveCategory(updated);
     showToast('Updated', `Category ${cat.name} is now ${updated.isActive ? 'ACTIVE' : 'INACTIVE'}`, 'info');
     fetchCategories();
+    refreshProducts();
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -38,6 +42,7 @@ export const AdminCategoriesPage: React.FC<AdminCategoriesPageProps> = ({ onNavi
       await adminService.deleteCategory(id);
       showToast('Deleted', `Category ${name} deleted.`, 'info');
       fetchCategories();
+      refreshProducts();
     }
   };
 

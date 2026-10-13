@@ -3,7 +3,7 @@
  * Connects Frontend directly to the .NET 8 Web API & SQL Server backend.
  */
 
-export const API_BASE_URL = ((import.meta as any).env?.VITE_API_URL as string) || 'http://localhost:5000/api';
+export const API_BASE_URL = ((import.meta as any).env?.VITE_API_URL as string) || 'https://reckless-fashion.runasp.net/api';
 
 export const STORAGE_KEYS = {
   CURRENT_USER_EMAIL: 'reckless_user_email_v1',

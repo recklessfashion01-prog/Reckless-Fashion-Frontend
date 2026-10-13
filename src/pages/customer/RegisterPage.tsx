@@ -29,7 +29,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
     setIsLoading(true);
     try {
       await register(name, email, phone, password);
-      showToast('Welcome to RECKLESS', 'Account created! Use code RECKLESS10 on your first order.', 'success');
+      showToast('Welcome to RECKLESS', 'Account created! Welcome email & RECKLESS10 voucher sent to your inbox.', 'success');
       onNavigate('home');
     } catch (err: any) {
       showToast('Registration Error', err.message || 'Unable to create account. Try again.', 'error');

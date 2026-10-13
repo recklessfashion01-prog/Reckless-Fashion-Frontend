@@ -50,6 +50,7 @@ import { AdminReviewsPage } from './pages/admin/AdminReviewsPage';
 import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
 import { AdminNotificationsPage } from './pages/admin/AdminNotificationsPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
+import { AdminProductInterestPage } from './pages/admin/AdminProductInterestPage';
 import { SuperAdminPage } from './pages/admin/SuperAdminPage';
 
 interface NavigationState {
@@ -59,6 +60,7 @@ interface NavigationState {
 
 const MainApp: React.FC = () => {
   const [navState, setNavState] = useState<NavigationState>({ page: 'home' });
+  const { user, isAdmin } = useAuth();
 
   const navigate = (page: string, params: any = {}) => {
     setNavState({ page, params });
@@ -68,6 +70,16 @@ const MainApp: React.FC = () => {
   const currentPage = navState.page;
   const params = navState.params || {};
   const isAdminView = currentPage.startsWith('admin');
+
+  // Automatic redirect guard when logging out or unauthenticated
+  useEffect(() => {
+    if (currentPage.startsWith('admin') && !isAdmin) {
+      navigate('home');
+    }
+    if (currentPage.startsWith('customer-') && !user) {
+      navigate('home');
+    }
+  }, [user, isAdmin, currentPage]);
 
   // Render current view
   const renderCurrentView = () => {
@@ -134,6 +146,8 @@ const MainApp: React.FC = () => {
         return <AdminOrderDetailPage orderId={params.orderId || 'RC-10254'} onNavigate={navigate} />;
       case 'admin-products':
         return <AdminProductsPage onNavigate={navigate} initialAction={params.action} />;
+      case 'admin-product-interest':
+        return <AdminProductInterestPage onNavigate={navigate} />;
       case 'admin-inventory':
         return <AdminInventoryPage onNavigate={navigate} />;
       case 'admin-categories':

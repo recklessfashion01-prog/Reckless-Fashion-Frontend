@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { useInventory } from '../../context/InventoryContext';
 import { useStore } from '../../context/StoreContext';
-import { Boxes, Plus, Minus, Search, AlertTriangle, AlertCircle, CheckCircle2, Save } from 'lucide-react';
+import { Boxes, Plus, Minus, Search, AlertTriangle, AlertCircle, CheckCircle2, Save, FileSpreadsheet, Download } from 'lucide-react';
+import { exportInventoryToExcel } from '../../utils/excelExporter';
 
 interface AdminInventoryPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -69,6 +70,15 @@ export const AdminInventoryPage: React.FC<AdminInventoryPageProps> = ({ onNaviga
       onNavigate={onNavigate}
       title="INVENTORY & VARIANT MATRIX RADAR"
       subtitle={`TRACKING ${allVariants.length} UNIQUE SKU COMBINATIONS ACROSS ${products.length} PRODUCTS`}
+      actions={
+        <button
+          onClick={() => exportInventoryToExcel(products)}
+          className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold text-xs uppercase flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+        >
+          <FileSpreadsheet className="w-3.5 h-3.5" />
+          <span>EXPORT INVENTORY EXCEL</span>
+        </button>
+      }
     >
       <div className="space-y-6">
         {/* KPI Counter Cards */}

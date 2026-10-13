@@ -78,5 +78,30 @@ export const orderService = {
       method: 'POST',
       body: JSON.stringify({ note, adminName }),
     });
+  },
+
+  updateOrderContactInfo: async (
+    orderId: string,
+    data: {
+      customerName?: string;
+      customerPhone: string;
+      customerEmail?: string;
+      shippingAddress: any;
+      customerNotes?: string;
+      requestRedelivery?: boolean;
+      updatedBy?: string;
+    }
+  ): Promise<Order> => {
+    return apiFetch<Order>(`/orders/${encodeURIComponent(orderId)}/contact-info`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  sendFailedDeliveryAlert: async (orderId: string): Promise<{ success: boolean; message: string }> => {
+    return apiFetch<{ success: boolean; message: string }>(`/orders/${encodeURIComponent(orderId)}/send-failed-delivery-alert`, {
+      method: 'POST',
+    });
   }
 };
+

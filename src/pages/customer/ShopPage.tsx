@@ -18,7 +18,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   initialFilter,
   initialSort,
 }) => {
-  const { products } = useInventory();
+  const { products, categories } = useInventory();
+
+  const disabledCategoryNames = useMemo(() => {
+    return new Set(categories.filter((c) => !c.isActive).map((c) => c.name.toLowerCase()));
+  }, [categories]);
 
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [sortBy, setSortBy] = useState<string>(initialSort || 'newest');
@@ -58,6 +62,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
       if (!product.isActive) return false;
+      if (disabledCategoryNames.has(product.category.toLowerCase())) return false;
 
       // Category filter
       if (filters.category.length > 0 && !filters.category.includes(product.category)) {

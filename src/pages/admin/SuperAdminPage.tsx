@@ -21,7 +21,8 @@ import {
   RefreshCw,
   X,
   UserCheck,
-  UserX
+  UserX,
+  Mail
 } from 'lucide-react';
 
 interface SuperAdminPageProps {
@@ -156,7 +157,7 @@ export const SuperAdminPage: React.FC<SuperAdminPageProps> = ({ onNavigate }) =>
         permissions: perms,
       });
 
-      showToast('Admin Officer Created', `Successfully created ${created.name} as ${created.role} and saved to SQL Server.`, 'success');
+      showToast('Admin Officer Created', `Successfully created ${created.name} (${created.role}). Credentials & login password dispatched to ${created.email}!`, 'success');
       setAdminModalOpen(false);
       setNewAdminName('');
       setNewAdminEmail('');
@@ -324,7 +325,8 @@ export const SuperAdminPage: React.FC<SuperAdminPageProps> = ({ onNavigate }) =>
                     </tr>
                   ) : (
                     admins.map((adm) => {
-                      const isMaster = adm.email.toLowerCase() === 'superadmin@reckless.eg';
+                      const admEmail = adm.email.toLowerCase();
+                      const isMaster = admEmail === 'muhammadabbass771@gmail.com' || admEmail === 'ali.w.allam74@gmail.com' || admEmail === 'superadmin@reckless.eg';
                       return (
                         <tr key={adm.id} className="hover:bg-white/5 transition-colors">
                           <td className="p-3.5">
@@ -517,12 +519,19 @@ export const SuperAdminPage: React.FC<SuperAdminPageProps> = ({ onNavigate }) =>
                   CREATE NEW ADMIN OFFICER
                 </h3>
                 <p className="text-reckless-muted text-[11px] mt-0.5">
-                  Saves directly to SQL Server database with hashed credentials.
+                  Saves directly to database & dispatches official credentials email.
                 </p>
               </div>
               <button onClick={() => setAdminModalOpen(false)} className="text-reckless-muted hover:text-white">
                 <X className="w-5 h-5" />
               </button>
+            </div>
+
+            <div className="bg-reckless-acid/10 border border-reckless-acid/30 p-2.5 rounded text-[11px] text-reckless-acid flex items-center gap-2">
+              <Mail className="w-4 h-4 shrink-0" />
+              <span>
+                <strong>AUTOMATED EMAIL DISPATCH:</strong> An onboarding email containing the login link, assigned role, permissions, and assigned password will be dispatched immediately to the officer's email.
+              </span>
             </div>
 
             <form onSubmit={handleCreateAdmin} className="space-y-4">

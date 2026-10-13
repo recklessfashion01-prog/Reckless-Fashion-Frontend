@@ -47,6 +47,7 @@ export type NotificationType =
   | 'New Order'
   | 'Low Stock'
   | 'New Review'
+  | 'Customer Favorite'
   | 'Security Alert';
 
 export interface AppNotification {

@@ -2,8 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { useOrders } from '../../context/OrderContext';
 import { Order, OrderStatus } from '../../types/order';
-import { Search, Filter, PhoneCall, Eye, ArrowUpDown, Clock, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Search, Filter, PhoneCall, Eye, ArrowUpDown, Clock, CheckCircle2, AlertTriangle, FileSpreadsheet, Download } from 'lucide-react';
 import { CallCustomerModal } from '../../components/admin/CallCustomerModal';
+import { exportOrdersToExcel } from '../../utils/excelExporter';
 
 interface AdminOrdersPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -63,6 +64,17 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onNavigate }) 
       onNavigate={onNavigate}
       title="ORDER MANAGEMENT & FULFILLMENT"
       subtitle={`MANAGING ${orders.length} TOTAL CASH ON DELIVERY ORDERS`}
+      actions={
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => exportOrdersToExcel(filteredOrders)}
+            className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold text-xs uppercase flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>EXPORT {filteredOrders.length === orders.length ? 'ALL' : `${filteredOrders.length}`} ORDERS EXCEL</span>
+          </button>
+        </div>
+      }
     >
       <div className="space-y-6">
         {/* Search & Filter Bar */}

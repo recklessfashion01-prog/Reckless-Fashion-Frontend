@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useStore } from '../../context/StoreContext';
 
 interface AdminSidebarProps {
   currentPage: string;
@@ -32,11 +33,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onClose,
 }) => {
   const { user, isSuperAdmin, logout } = useAuth();
+  const { showToast } = useStore();
+
+  const handleLogout = async () => {
+    if (onClose) onClose();
+    await logout();
+    showToast('Signed Out', 'Admin session ended successfully.', 'info');
+    onNavigate('home');
+  };
 
   const links = [
     { id: 'admin-dashboard', label: 'DASHBOARD', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'admin-orders', label: 'ORDERS', icon: <ShoppingBag className="w-4 h-4" /> },
     { id: 'admin-products', label: 'PRODUCTS', icon: <Layers className="w-4 h-4" /> },
+    { id: 'admin-product-interest', label: 'CUSTOMER INTEREST & BEST SELLERS', icon: <Flame className="w-4 h-4 text-reckless-acid" /> },
     { id: 'admin-inventory', label: 'INVENTORY & VARIANTS', icon: <Boxes className="w-4 h-4" /> },
     { id: 'admin-categories', label: 'CATEGORIES', icon: <FolderTree className="w-4 h-4" /> },
     { id: 'admin-collections', label: 'COLLECTIONS / DROPS', icon: <Flame className="w-4 h-4" /> },
@@ -126,9 +136,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             </span>
           </div>
           <button
-            onClick={logout}
+            onClick={handleLogout}
             className="p-1.5 text-reckless-red hover:bg-red-950/40 transition-colors"
-            title="Sign out"
+            title="Sign out and return to Home"
           >
             <LogOut className="w-4 h-4" />
           </button>

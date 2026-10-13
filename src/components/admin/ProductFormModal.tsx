@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2, Check, Sparkles, Flame, Eye } from 'lucide-react';
+import { X, Plus, Trash2, Check, Sparkles, Flame, Eye, Boxes } from 'lucide-react';
 import { Product, ProductSize, ProductVariant, ProductColor } from '../../types/product';
 import { useInventory } from '../../context/InventoryContext';
 import { useStore } from '../../context/StoreContext';
+import { ImageUploader } from '../common/ImageUploader';
 
 interface ProductFormModalProps {
   product?: Product | null;
@@ -17,16 +18,66 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const { saveProduct } = useInventory();
+  const {
+    saveProduct,
+    categories: dbCategories,
+    collections: dbCollections,
+    refreshCategories,
+    refreshCollections,
+  } = useInventory();
   const { showToast } = useStore();
 
   const isEditing = !!product;
 
+  // Build dynamic category list from database + fallbacks
+  const availableCategories = React.useMemo(() => {
+    const list: string[] = [];
+    dbCategories.forEach((c) => {
+      if (c.name && !list.includes(c.name.trim())) {
+        list.push(c.name.trim());
+      }
+    });
+    if (product?.category && !list.includes(product.category.trim())) {
+      list.push(product.category.trim());
+    }
+    ['T-Shirts', 'Hoodies', 'Pants', 'Jackets', 'Accessories'].forEach((cat) => {
+      if (!list.includes(cat)) {
+        list.push(cat);
+      }
+    });
+    return list;
+  }, [dbCategories, product?.category]);
+
+  // Build dynamic collection list from database + fallbacks
+  const availableCollections = React.useMemo(() => {
+    const list: string[] = [];
+    dbCollections.forEach((c) => {
+      if (c.name && !list.includes(c.name.trim())) {
+        list.push(c.name.trim());
+      }
+    });
+    if (product?.collection && !list.includes(product.collection.trim())) {
+      list.push(product.collection.trim());
+    }
+    ['DROP 01 — NO RULES', 'DROP 02 — CHAOS THEORY', 'Summer Capsule', 'Winter Heavyweight', 'Limited Edition Archive'].forEach((col) => {
+      if (!list.includes(col)) {
+        list.push(col);
+      }
+    });
+    return list;
+  }, [dbCollections, product?.collection]);
+
   const [name, setName] = useState(product?.name || '');
   const [slug, setSlug] = useState(product?.slug || '');
   const [tagline, setTagline] = useState(product?.tagline || '');
-  const [category, setCategory] = useState(product?.category || 'T-Shirts');
-  const [collection, setCollection] = useState(product?.collection || 'DROP 01');
+  const [category, setCategory] = useState(product?.category || (availableCategories[0] || 'T-Shirts'));
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
+  const [customCategory, setCustomCategory] = useState('');
+
+  const [collection, setCollection] = useState(product?.collection || (availableCollections[0] || 'DROP 01 — NO RULES'));
+  const [isCustomCollection, setIsCustomCollection] = useState(false);
+  const [customCollection, setCustomCollection] = useState('');
+
   const [price, setPrice] = useState(product?.price || 950);
   const [salePrice, setSalePrice] = useState(product?.salePrice || '');
   const [description, setDescription] = useState(
@@ -63,6 +114,125 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [sizes, setSizes] = useState<ProductSize[]>(
     product?.sizes || ['S', 'M', 'L', 'XL']
   );
+
+  // Variant Quantity / Stock Matrix Map: key = `${colorName}__${size}` -> stock number
+  const [variantStocks, setVariantStocks] = useState<Record<string, number>>({});
+  const [bulkStockValue, setBulkStockValue] = useState<number>(10);
+
+  const handleStockChange = (colorName: string, size: ProductSize, qty: number) => {
+    const key = `${colorName}__${size}`;
+    setVariantStocks((prev) => ({
+      ...prev,
+      [key]: Math.max(0, qty),
+    }));
+  };
+
+  const handleApplyBulkStock = () => {
+    const newMap: Record<string, number> = { ...variantStocks };
+    colors.forEach((c) => {
+      sizes.forEach((s) => {
+        newMap[`${c.name}__${s}`] = Math.max(0, bulkStockValue);
+      });
+    });
+    setVariantStocks(newMap);
+    showToast('Stock Applied', `Set all variants to ${bulkStockValue} units`, 'info');
+  };
+
+  const totalMatrixUnits = React.useMemo(() => {
+    let sum = 0;
+    colors.forEach((c) => {
+      sizes.forEach((s) => {
+        const key = `${c.name}__${s}`;
+        sum += variantStocks[key] !== undefined ? variantStocks[key] : 10;
+      });
+    });
+    return sum;
+  }, [colors, sizes, variantStocks]);
+
+  const prevIsOpenRef = React.useRef(false);
+  const prevProductIdRef = React.useRef<string | undefined>(undefined);
+
+  React.useEffect(() => {
+    const isNowOpen = isOpen;
+    const wasOpen = prevIsOpenRef.current;
+    const currentProductId = product?.id;
+    const prevProductId = prevProductIdRef.current;
+
+    prevIsOpenRef.current = isNowOpen;
+    prevProductIdRef.current = currentProductId;
+
+    // Only re-initialize form state when modal actually opens or when switching to a different product
+    if (isNowOpen && (!wasOpen || currentProductId !== prevProductId)) {
+      refreshCategories();
+      refreshCollections();
+      if (product) {
+        setName(product.name || '');
+        setSlug(product.slug || '');
+        setTagline(product.tagline || '');
+        setCategory(product.category || 'T-Shirts');
+        setIsCustomCategory(false);
+        setCustomCategory('');
+        setCollection(product.collection || 'DROP 01 — NO RULES');
+        setIsCustomCollection(false);
+        setCustomCollection('');
+        setPrice(product.price || 950);
+        setSalePrice(product.salePrice ?? '');
+        setDescription(product.description || '');
+        setMaterial(product.material || '');
+        setFitDetails(product.fitDetails || '');
+        setIsNewArrival(product.isNewArrival ?? true);
+        setIsBestSeller(product.isBestSeller ?? false);
+        setIsActive(product.isActive ?? true);
+        setVideoUrl(product.videoUrl || '');
+        setImages(product.images && product.images.length > 0 ? product.images : ['https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1200&q=80']);
+        setColors(product.colors || [{ name: 'Washed Black', hex: '#161616', code: 'BLK' }, { name: 'Vintage Off-White', hex: '#ebeae3', code: 'WHT' }]);
+        setSizes(product.sizes || ['S', 'M', 'L', 'XL']);
+
+        // Populate stock map from existing variants
+        const stockMap: Record<string, number> = {};
+        (product.variants || []).forEach((v) => {
+          stockMap[`${v.color}__${v.size}`] = v.stock;
+        });
+        setVariantStocks(stockMap);
+      } else {
+        // Initialize new product defaults
+        setName('');
+        setSlug('');
+        setTagline('');
+        setCategory(availableCategories[0] || 'T-Shirts');
+        setIsCustomCategory(false);
+        setCustomCategory('');
+        setCollection(availableCollections[0] || 'DROP 01 — NO RULES');
+        setIsCustomCollection(false);
+        setCustomCollection('');
+        setPrice(950);
+        setSalePrice('');
+        setDescription('Constructed with custom 450 GSM French Terry and heavy distressed wash treatments.');
+        setMaterial('100% Organic Heavyweight Cotton (320 GSM)');
+        setFitDetails('Boxy oversized streetwear drape. True to size for intentional drape.');
+        setIsNewArrival(true);
+        setIsBestSeller(false);
+        setIsActive(true);
+        setVideoUrl('');
+        setImages(['https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1200&q=80']);
+        const initialColors = [
+          { name: 'Washed Black', hex: '#161616', code: 'BLK' },
+          { name: 'Vintage Off-White', hex: '#ebeae3', code: 'WHT' },
+        ];
+        const initialSizes: ProductSize[] = ['S', 'M', 'L', 'XL'];
+        setColors(initialColors);
+        setSizes(initialSizes);
+
+        const stockMap: Record<string, number> = {};
+        initialColors.forEach((c) => {
+          initialSizes.forEach((s) => {
+            stockMap[`${c.name}__${s}`] = 10;
+          });
+        });
+        setVariantStocks(stockMap);
+      }
+    }
+  }, [isOpen, product?.id]);
 
   if (!isOpen) return null;
 
@@ -116,37 +286,39 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       return;
     }
 
-    // Build or maintain variants
+    // Build or maintain variants with custom entered stock
     const existingVariants = product?.variants || [];
     const generatedVariants: ProductVariant[] = [];
 
     colors.forEach((col) => {
       sizes.forEach((sz) => {
+        const key = `${col.name}__${sz}`;
+        const enteredStock = variantStocks[key] !== undefined ? Math.max(0, Number(variantStocks[key])) : 10;
         const found = existingVariants.find((v) => v.color === col.name && v.size === sz);
-        if (found) {
-          generatedVariants.push(found);
-        } else {
-          const skuCode = `RC-${col.code || 'VAR'}-${sz}-${Math.floor(100 + Math.random() * 900)}`;
-          generatedVariants.push({
-            id: `v-${Date.now()}-${col.name}-${sz}`,
-            color: col.name,
-            colorHex: col.hex,
-            size: sz,
-            sku: skuCode,
-            stock: 8, // initial default stock
-            isAvailable: true,
-          });
-        }
+        const skuCode = found?.sku || `RC-${col.code || 'VAR'}-${sz}-${Math.floor(100 + Math.random() * 900)}`;
+
+        generatedVariants.push({
+          id: found?.id || `v-${Date.now()}-${col.name.replace(/\s+/g, '')}-${sz}`,
+          color: col.name,
+          colorHex: col.hex,
+          size: sz,
+          sku: skuCode,
+          stock: enteredStock,
+          isAvailable: enteredStock > 0,
+        });
       });
     });
+
+    const effectiveCategory = (isCustomCategory ? customCategory.trim() : category.trim()) || 'T-Shirts';
+    const effectiveCollection = (isCustomCollection ? customCollection.trim() : collection.trim()) || 'DROP 01 — NO RULES';
 
     const finalProduct: Product = {
       id: product?.id || `prod-${Date.now()}`,
       name: name.trim(),
       slug: slug.trim() || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       tagline: tagline.trim(),
-      category,
-      collection,
+      category: effectiveCategory,
+      collection: effectiveCollection,
       price: Number(price),
       salePrice: salePrice ? Number(salePrice) : undefined,
       isNewArrival,
@@ -240,37 +412,91 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block font-mono text-xs uppercase text-reckless-muted">
-                CATEGORY
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none focus:border-white"
-              >
-                <option value="T-Shirts">T-Shirts</option>
-                <option value="Hoodies">Hoodies</option>
-                <option value="Pants">Pants</option>
-                <option value="Jackets">Jackets</option>
-                <option value="Accessories">Accessories</option>
-              </select>
+              <div className="flex items-center justify-between">
+                <label className="block font-mono text-xs uppercase text-reckless-muted">
+                  CATEGORY
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsCustomCategory(!isCustomCategory)}
+                  className="text-[10px] font-mono text-reckless-acid hover:underline uppercase"
+                >
+                  {isCustomCategory ? '← CHOOSE EXISTING' : '+ NEW CATEGORY'}
+                </button>
+              </div>
+              {isCustomCategory ? (
+                <input
+                  type="text"
+                  required
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="e.g. SWEATERS, OVERSIZED KNITWEAR..."
+                  className="w-full bg-reckless-black border border-reckless-acid px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none"
+                />
+              ) : (
+                <select
+                  value={category}
+                  onChange={(e) => {
+                    if (e.target.value === '__NEW__') {
+                      setIsCustomCategory(true);
+                    } else {
+                      setCategory(e.target.value);
+                    }
+                  }}
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none focus:border-white"
+                >
+                  {availableCategories.map((c) => (
+                    <option key={c} value={c}>
+                      {c.toUpperCase()}
+                    </option>
+                  ))}
+                  <option value="__NEW__">+ CREATE NEW CATEGORY...</option>
+                </select>
+              )}
             </div>
 
             <div className="space-y-1.5">
-              <label className="block font-mono text-xs uppercase text-reckless-muted">
-                COLLECTION / DROP
-              </label>
-              <select
-                value={collection}
-                onChange={(e) => setCollection(e.target.value)}
-                className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none focus:border-white"
-              >
-                <option value="DROP 01">DROP 01 — NO RULES</option>
-                <option value="DROP 02">DROP 02 — CHAOS THEORY</option>
-                <option value="Summer Drop">Summer Capsule</option>
-                <option value="Winter Drop">Winter Heavyweight</option>
-                <option value="Limited Edition">Limited Edition Archive</option>
-              </select>
+              <div className="flex items-center justify-between">
+                <label className="block font-mono text-xs uppercase text-reckless-muted">
+                  COLLECTION / DROP
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsCustomCollection(!isCustomCollection)}
+                  className="text-[10px] font-mono text-reckless-acid hover:underline uppercase"
+                >
+                  {isCustomCollection ? '← CHOOSE EXISTING' : '+ NEW DROP'}
+                </button>
+              </div>
+              {isCustomCollection ? (
+                <input
+                  type="text"
+                  required
+                  value={customCollection}
+                  onChange={(e) => setCustomCollection(e.target.value)}
+                  placeholder="e.g. DROP 03 — ACID HORIZON..."
+                  className="w-full bg-reckless-black border border-reckless-acid px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none"
+                />
+              ) : (
+                <select
+                  value={collection}
+                  onChange={(e) => {
+                    if (e.target.value === '__NEW__') {
+                      setIsCustomCollection(true);
+                    } else {
+                      setCollection(e.target.value);
+                    }
+                  }}
+                  className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono uppercase text-white focus:outline-none focus:border-white"
+                >
+                  {availableCollections.map((col) => (
+                    <option key={col} value={col}>
+                      {col.toUpperCase()}
+                    </option>
+                  ))}
+                  <option value="__NEW__">+ CREATE NEW DROP CAPSULE...</option>
+                </select>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -300,6 +526,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 className="w-full bg-reckless-black border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-white"
               />
             </div>
+
+            {salePrice && Number(salePrice) < price && price > 0 && (
+              <div className="col-span-2 p-2.5 bg-reckless-acid/10 border border-reckless-acid/30 flex items-center justify-between font-mono text-xs text-reckless-acid">
+                <span className="font-bold">
+                  🔥 AUTO-DETECTED DISCOUNT: -{Math.round(((price - Number(salePrice)) / price) * 100)}% OFF
+                </span>
+                <span className="text-reckless-offwhite">
+                  Customer Saves: {price - Number(salePrice)} EGP
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Colorways */}
@@ -379,42 +616,128 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             </div>
           </div>
 
-          {/* Images */}
+          {/* Quantity of Each Item (Inventory Matrix) */}
           <div className="space-y-3 p-4 bg-reckless-black border border-white/10">
-            <label className="block font-mono text-xs uppercase text-reckless-muted font-bold">
-              IMAGE GALLERY ({images.length})
-            </label>
-            <div className="flex flex-wrap gap-3">
-              {images.map((img, i) => (
-                <div key={i} className="relative w-20 h-24 border border-white/20 group overflow-hidden">
-                  <img src={img} alt="" className="w-full h-full object-cover" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <label className="font-mono text-xs uppercase text-white font-bold flex items-center gap-1.5">
+                  <Boxes className="w-4 h-4 text-reckless-acid" />
+                  QUANTITY OF EACH ITEM ({colors.length * sizes.length} COMBINATIONS)
+                </label>
+                <p className="text-[11px] font-mono text-reckless-muted mt-0.5">
+                  Set warehouse inventory units for each color and size variation.
+                </p>
+              </div>
+
+              {/* Bulk Apply & Total Stock Badge */}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-1.5 bg-reckless-card border border-white/20 px-2.5 py-1">
+                  <span className="font-mono text-[10px] text-reckless-muted uppercase">SET ALL:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={bulkStockValue}
+                    onChange={(e) => setBulkStockValue(Math.max(0, Number(e.target.value)))}
+                    className="w-16 bg-black border border-white/20 px-2 py-1 text-xs font-mono text-white text-center focus:outline-none focus:border-white"
+                  />
                   <button
                     type="button"
-                    onClick={() => handleRemoveImage(i)}
-                    className="absolute inset-0 bg-black/70 flex items-center justify-center text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={handleApplyBulkStock}
+                    className="px-2.5 py-1 bg-white/10 hover:bg-white text-white hover:text-black font-mono text-[10px] uppercase font-bold transition-colors"
                   >
-                    <Trash2 className="w-5 h-5" />
+                    APPLY
                   </button>
                 </div>
-              ))}
+
+                <div className="bg-black border border-white/10 px-3 py-1 text-right">
+                  <span className="font-mono text-[9px] text-reckless-muted block uppercase">TOTAL STOCK</span>
+                  <span className="font-bebas text-base text-reckless-acid tracking-wider">
+                    {totalMatrixUnits} UNITS
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="flex gap-2 pt-2">
-              <input
-                type="url"
-                value={newImageUrl}
-                onChange={(e) => setNewImageUrl(e.target.value)}
-                placeholder="Image URL (Unsplash or direct JPG/PNG link)..."
-                className="flex-1 bg-black border border-white/20 px-3 py-2 text-xs font-mono text-white focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleAddImage}
-                className="streetwear-btn-outline py-2 px-4 text-xs font-mono font-bold"
-              >
-                ADD IMAGE
-              </button>
-            </div>
+            {/* Matrix Items */}
+            {colors.length === 0 || sizes.length === 0 ? (
+              <p className="font-mono text-xs text-reckless-muted italic py-3 text-center">
+                Add at least one color and one size above to configure stock quantities.
+              </p>
+            ) : (
+              <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1 divide-y divide-white/5">
+                {colors.flatMap((c) =>
+                  sizes.map((s) => {
+                    const key = `${c.name}__${s}`;
+                    const qty = variantStocks[key] !== undefined ? variantStocks[key] : 10;
+                    return (
+                      <div
+                        key={key}
+                        className="pt-2 pb-1 flex items-center justify-between gap-3 text-xs font-mono"
+                      >
+                        <div className="flex items-center gap-2 min-w-[130px]">
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                            style={{ backgroundColor: c.hex }}
+                          />
+                          <span className="text-white truncate font-bold">{c.name}</span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-1 bg-white/10 border border-white/20 text-white font-display text-xs font-bold min-w-[32px] text-center">
+                            {s}
+                          </span>
+                          <span className="text-[10px] text-reckless-muted hidden sm:inline">
+                            SKU: RC-{(c.code || 'VAR')}-{s}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <label className="text-[10px] text-reckless-muted uppercase hidden sm:inline">
+                            QUANTITY:
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={qty}
+                            onChange={(e) =>
+                              handleStockChange(c.name, s, Math.max(0, Number(e.target.value)))
+                            }
+                            className={`w-24 bg-black border px-2.5 py-1.5 text-xs font-mono font-bold text-white text-right focus:outline-none transition-colors ${
+                              qty === 0
+                                ? 'border-red-800 text-red-400'
+                                : 'border-white/20 focus:border-reckless-acid'
+                            }`}
+                          />
+                          <span className="text-[10px] text-reckless-muted">PCS</span>
+                          {qty === 0 ? (
+                            <span className="text-[9px] font-mono px-1.5 py-0.5 bg-red-950 text-red-400 border border-red-800">
+                              OOS
+                            </span>
+                          ) : qty <= 4 ? (
+                            <span className="text-[9px] font-mono px-1.5 py-0.5 bg-amber-950 text-amber-300 border border-amber-800">
+                              LOW
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Images */}
+          <div className="p-4 bg-reckless-black border border-white/10">
+            <ImageUploader
+              label="PRODUCT PHOTO GALLERY"
+              folder="products"
+              multiple={true}
+              maxFiles={10}
+              value={images}
+              onChange={(newImgs) => setImages(Array.isArray(newImgs) ? newImgs : [newImgs])}
+              helpText="Upload product shots from your device or drag & drop. First photo acts as primary cover."
+            />
           </div>
 
           {/* Description & Materials */}

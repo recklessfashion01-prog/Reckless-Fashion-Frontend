@@ -66,8 +66,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate })
             </span>
           )}
           {discountPercent > 0 && (
-            <span className="stamp-badge border-reckless-white/60 text-black bg-white font-black">
-              -{discountPercent}%
+            <span className="stamp-badge border-reckless-acid bg-reckless-acid text-black font-black text-[10px] tracking-wider">
+              -{discountPercent}% OFF
             </span>
           )}
         </div>
@@ -171,10 +171,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate })
             <span className="text-sm font-bold text-white">
               {product.salePrice || product.price} EGP
             </span>
-            {product.salePrice && (
-              <span className="text-[11px] text-reckless-muted line-through">
-                {product.price} EGP
-              </span>
+            {product.salePrice && product.salePrice < product.price && (
+              <>
+                <span className="text-[11px] text-reckless-muted line-through">
+                  {product.price} EGP
+                </span>
+                <span className="text-[10px] font-bold text-reckless-acid font-mono">
+                  (-{discountPercent}%)
+                </span>
+              </>
             )}
           </div>
 

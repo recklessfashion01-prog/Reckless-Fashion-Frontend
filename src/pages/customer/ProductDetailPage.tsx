@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Heart,
   ShieldCheck,
@@ -20,10 +20,12 @@ import { ImageGallery } from '../../components/customer/ImageGallery';
 import { VariantSelector } from '../../components/customer/VariantSelector';
 import { SizeGuideModal } from '../../components/common/SizeGuideModal';
 import { ProductCard } from '../../components/customer/ProductCard';
+import { ReviewFormModal } from '../../components/customer/ReviewFormModal';
 import { Product, ProductSize, ProductVariant } from '../../types/product';
 import { productService } from '../../services/productService';
 import { useStore } from '../../context/StoreContext';
 import { useInventory } from '../../context/InventoryContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface ProductDetailPageProps {
   slug: string;
@@ -31,17 +33,20 @@ interface ProductDetailPageProps {
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNavigate }) => {
-  const { products } = useInventory();
+  const { products, refreshProducts } = useInventory();
   const { addToCart, toggleWishlist, isInWishlist, showToast } = useStore();
+  const { user } = useAuth();
 
   const [product, setProduct] = useState<Product | undefined>(undefined);
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [selectedSize, setSelectedSize] = useState<ProductSize>('M');
   const [quantity, setQuantity] = useState<number>(1);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState<boolean>(false);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
 
   // Accordion open states
   const [openAccordion, setOpenAccordion] = useState<string>('description');
+  const hasTrackedViewRef = useRef<string | null>(null);
 
   useEffect(() => {
     productService.getProductBySlug(slug).then((p) => {
@@ -50,9 +55,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
         setSelectedColor(p.colors[0]?.name || '');
         setSelectedSize(p.sizes[0] || 'M');
         setQuantity(1);
+
+        // Track customer interest / product view (only once per unique product visit)
+        if (hasTrackedViewRef.current !== p.id) {
+          hasTrackedViewRef.current = p.id;
+          productService.recordProductView(p.id, {
+            userId: user?.id,
+            userName: user?.name,
+            userEmail: user?.email,
+            source: 'Product Detail Storefront',
+          }).catch(() => {});
+        }
       }
     });
-  }, [slug]);
+  }, [slug, user?.id]);
 
   if (!product) {
     return (
@@ -81,6 +97,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
     navigator.clipboard?.writeText(window.location.href);
     showToast('Link Copied', 'Product link copied to your clipboard!', 'info');
   };
+
+  // Approved reviews for customer view (admin moderates visibility)
+  const approvedReviews = (product.reviews || []).filter((r) => r.isApproved);
 
   // Related products
   const relatedProducts = products
@@ -150,32 +169,41 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
 
             {/* Rating summary */}
             <div className="flex items-center gap-2 pt-1 font-mono text-xs text-reckless-muted">
-              <div className="flex items-center text-reckless-acid">
-                {[...Array(5)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`w-3.5 h-3.5 ${
-                      i < Math.floor(product.rating) ? 'fill-current' : 'opacity-30'
-                    }`}
-                  />
-                ))}
-              </div>
-              <span className="text-white font-bold">{product.rating}</span>
-              <span>({product.reviewCount} verified reviews)</span>
+              {approvedReviews.length > 0 ? (
+                <>
+                  <div className="flex items-center text-reckless-acid">
+                    {[...Array(5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`w-3.5 h-3.5 ${
+                          i < Math.floor(product.rating) ? 'fill-current' : 'opacity-30'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-white font-bold">{product.rating.toFixed(1)}</span>
+                  <span>({approvedReviews.length} verified {approvedReviews.length === 1 ? 'review' : 'reviews'})</span>
+                </>
+              ) : (
+                <span className="text-reckless-muted">★ No reviews yet — be the first to review</span>
+              )}
             </div>
           </div>
 
           {/* Pricing */}
-          <div className="flex items-baseline gap-4 py-3 border-y border-white/10 font-mono">
-            <span className="text-3xl font-extrabold text-white">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 py-3 border-y border-white/10 font-mono">
+            <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
               {product.salePrice || product.price} EGP
             </span>
-            {product.salePrice && (
+            {product.salePrice && product.salePrice < product.price && (
               <>
-                <span className="text-lg text-reckless-muted line-through">
+                <span className="text-lg text-reckless-muted line-through decoration-white/40">
                   {product.price} EGP
                 </span>
-                <span className="stamp-badge border-white text-black bg-white font-black text-xs">
+                <span className="inline-flex items-center px-2.5 py-1 bg-reckless-acid text-black font-black text-xs uppercase tracking-wider">
+                  -{Math.round(((product.price - product.salePrice) / product.price) * 100)}% OFF
+                </span>
+                <span className="inline-flex items-center px-2.5 py-1 border border-white/20 bg-white/5 text-reckless-offwhite text-xs font-bold uppercase tracking-wider">
                   SAVE {product.price - product.salePrice} EGP
                 </span>
               </>
@@ -300,24 +328,52 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
               </span>
             </div>
             <h2 className="font-display font-black text-2xl uppercase tracking-wider text-white mt-1">
-              VERIFIED BUYER REVIEWS ({product.reviews.length})
+              VERIFIED BUYER REVIEWS ({approvedReviews.length})
             </h2>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-xs bg-reckless-dark p-3 border border-white/10">
-            <span className="text-reckless-acid font-bold text-lg">{product.rating} / 5</span>
-            <span className="text-reckless-muted">Based on verified purchases</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-3 font-mono text-xs bg-reckless-dark p-3 border border-white/10">
+              <span className="text-reckless-acid font-bold text-lg">
+                {approvedReviews.length > 0 ? product.rating : '—'} / 5
+              </span>
+              <span className="text-reckless-muted">
+                {approvedReviews.length > 0
+                  ? `Based on ${approvedReviews.length} verified ${approvedReviews.length === 1 ? 'review' : 'reviews'}`
+                  : 'Be the first to review'}
+              </span>
+            </div>
+
+            <button
+              onClick={() => setIsReviewModalOpen(true)}
+              className="px-4 py-3 bg-reckless-acid text-black font-mono font-bold text-xs uppercase tracking-wider hover:bg-white transition-all shadow-md flex items-center gap-2"
+            >
+              <Star className="w-4 h-4 fill-current" />
+              <span>LEAVE A REVIEW</span>
+            </button>
           </div>
         </div>
 
         {/* Reviews List */}
-        {product.reviews.length === 0 ? (
-          <div className="p-8 border border-white/10 text-center font-mono text-xs text-reckless-muted bg-reckless-card">
-            No customer reviews posted yet for this limited release. Reviews are verified automatically upon delivery.
+        {approvedReviews.length === 0 ? (
+          <div className="p-8 border border-white/10 text-center font-mono text-xs text-reckless-muted bg-reckless-card space-y-3">
+            <p>No customer reviews published yet for this piece.</p>
+            <p className="text-[11px] text-reckless-offwhite">
+              Have you experienced this piece? Be the first to share your fit & styling feedback!
+            </p>
+            <div>
+              <button
+                onClick={() => setIsReviewModalOpen(true)}
+                className="mt-2 inline-flex items-center gap-2 px-4 py-2 border border-reckless-acid text-reckless-acid hover:bg-reckless-acid hover:text-black font-mono text-xs uppercase transition-colors"
+              >
+                <Star className="w-3.5 h-3.5" />
+                <span>WRITE THE FIRST REVIEW</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {product.reviews.map((rev) => (
+            {approvedReviews.map((rev) => (
               <div
                 key={rev.id}
                 className="p-6 bg-reckless-card border border-white/10 space-y-3 font-mono text-xs"
@@ -340,6 +396,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
                 </div>
 
                 <p className="text-reckless-offwhite leading-relaxed">{rev.comment}</p>
+
+                {rev.images && rev.images.length > 0 && (
+                  <div className="flex gap-2 pt-1 overflow-x-auto">
+                    {rev.images.map((img, idx) => (
+                      <div key={idx} className="w-16 h-16 border border-white/10 bg-black shrink-0 overflow-hidden">
+                        <img src={img} alt="" className="w-full h-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[11px]">
                   <span className="text-white font-bold flex items-center gap-1">
@@ -387,6 +453,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
         onClose={() => setIsSizeGuideOpen(false)}
         category={product.category}
       />
+
+      {/* Customer Review Form Modal */}
+      {isReviewModalOpen && (
+        <ReviewFormModal
+          isOpen={isReviewModalOpen}
+          onClose={() => setIsReviewModalOpen(false)}
+          productId={product.id}
+          productName={product.name}
+          onReviewSubmitted={async () => {
+            const updated = await productService.getProductBySlug(slug);
+            if (updated) setProduct(updated);
+            await refreshProducts();
+          }}
+        />
+      )}
     </div>
   );
 };

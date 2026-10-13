@@ -3,13 +3,14 @@ import { X, Star, Upload, Check, ShieldCheck } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
+import { ImageUploader } from '../common/ImageUploader';
 
 interface ReviewFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   productId: string;
   productName: string;
-  orderId: string;
+  orderId?: string;
   onReviewSubmitted: () => void;
 }
 
@@ -29,6 +30,7 @@ export const ReviewFormModal: React.FC<ReviewFormModalProps> = ({
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const [fitFeedback, setFitFeedback] = useState<'Runs Small' | 'True to Size' | 'Runs Large'>('True to Size');
+  const [images, setImages] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -42,17 +44,23 @@ export const ReviewFormModal: React.FC<ReviewFormModalProps> = ({
 
     setSubmitting(true);
     try {
-      await productService.submitReview(productId, orderId, {
+      await productService.submitReview(productId, orderId || 'STORE-VERIFIED', {
         userId: user?.id || 'usr-anon',
         userName: user?.name || 'Verified Customer',
+        userAvatar: user?.avatar,
         rating,
         title,
         comment,
         verifiedPurchase: true,
         fitFeedback,
+        images,
       });
 
-      showToast('Review Submitted', 'Thank you! Your verified review is now live.', 'success');
+      showToast(
+        'Review Submitted',
+        'Thank you! Your review has been submitted for moderation and will appear once approved by our team.',
+        'success'
+      );
       onReviewSubmitted();
       onClose();
     } catch (err) {
@@ -70,7 +78,7 @@ export const ReviewFormModal: React.FC<ReviewFormModalProps> = ({
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div>
             <span className="font-mono text-[10px] text-reckless-acid uppercase tracking-wider block">
-              VERIFIED BUYER REVIEW /// ORDER #{orderId}
+              {orderId ? `VERIFIED BUYER REVIEW /// ORDER #${orderId}` : 'VERIFIED BUYER REVIEW'}
             </span>
             <h3 className="font-display font-bold text-lg uppercase text-white tracking-wide">
               RATE & REVIEW: {productName}
@@ -160,6 +168,19 @@ export const ReviewFormModal: React.FC<ReviewFormModalProps> = ({
               onChange={(e) => setComment(e.target.value)}
               placeholder="Tell others about the fabric weight, collar structure, sizing and overall feel..."
               className="w-full bg-reckless-black border border-white/20 p-3.5 text-xs font-mono text-white placeholder-white/30 focus:outline-none focus:border-white"
+            />
+          </div>
+
+          {/* Photo Upload */}
+          <div className="space-y-1.5">
+            <ImageUploader
+              label="FIT PHOTOS / ATTACHMENTS (OPTIONAL)"
+              folder="reviews"
+              multiple={true}
+              maxFiles={4}
+              value={images}
+              onChange={(newImgs) => setImages(Array.isArray(newImgs) ? newImgs : [newImgs])}
+              helpText="Upload real fit shots or fabric close-ups from your device (saved to wwwroot/uploads/reviews/)."
             />
           </div>
 
