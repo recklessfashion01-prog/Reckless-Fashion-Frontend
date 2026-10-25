@@ -49,11 +49,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
       {/* Brand Auth Card */}
       <div className="bg-reckless-dark border border-white/20 p-8 shadow-2xl space-y-6">
         <div className="text-center space-y-4">
-          <div className="w-16 h-16 mx-auto flex items-center justify-center p-2 rounded-2xl bg-white/5 border border-white/10 shadow-[0_0_25px_rgba(255,255,255,0.06)]">
+          <div className="w-20 h-20 mx-auto flex items-center justify-center p-2 bg-white/5 border border-white/10 shadow-[0_0_25px_rgba(255,255,255,0.08)]">
             <img
               src="/reckless-symbol-white.png"
               alt="RECKLESS"
-              className="h-full w-full object-contain filter drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]"
+              className="h-full w-full object-contain filter drop-shadow-[0_0_12px_rgba(255,255,255,0.3)]"
             />
           </div>
           <div>

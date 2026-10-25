@@ -60,15 +60,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {/* Brand Col */}
           <div className="lg:col-span-4 space-y-6">
             <div className="flex items-center gap-3.5">
-              <img src="/reckless-symbol-white.png" alt="RECKLESS" className="h-12 w-12 object-contain filter drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]" />
+              <div className="h-14 w-14 flex items-center justify-center shrink-0">
+                <img src="/reckless-symbol-white.png" alt="RECKLESS" className="h-full w-full object-contain filter drop-shadow-[0_0_14px_rgba(255,255,255,0.25)]" />
+              </div>
               <div>
                 <span className="font-bebas text-3xl tracking-wider text-white font-black leading-none block">RECKLESS</span>
                 <span className="font-mono text-[9px] tracking-[0.25em] text-reckless-muted block mt-1">LOUD. YOUNG. RECKLESS.</span>
               </div>
             </div>
             <p className="text-sm text-reckless-muted leading-relaxed font-body max-w-sm">
-              We don't follow trends. We create our own. Hand-distressed, heavy-weight streetwear crafted for those who move against the grain.
+              We don't follow trends. We create our own. Hand-distressed, heavyweight streetwear crafted for those who move against the grain.
             </p>
+            <div>
+              <button
+                onClick={() => onNavigate('about')}
+                className="font-mono text-xs uppercase tracking-widest text-reckless-acid hover:underline flex items-center gap-1.5"
+              >
+                <span>DISCOVER OUR STORY /// ABOUT US</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
             {/* Social & Contact Channels */}
             <div className="space-y-3 pt-2">
@@ -141,6 +152,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div className="lg:col-span-2 space-y-4">
             <h4 className="font-display font-bold text-sm tracking-widest text-white uppercase border-b border-white/10 pb-2">CUSTOMER CARE</h4>
             <ul className="space-y-2.5 font-mono text-xs uppercase text-reckless-muted">
+              <li><button onClick={() => onNavigate('about')} className="text-reckless-acid hover:underline font-bold">About RECKLESS</button></li>
               <li><button onClick={() => onNavigate('order-tracking')} className="hover:text-white transition-colors">Track Your Order</button></li>
               <li><button onClick={() => onNavigate('customer-dashboard')} className="hover:text-white transition-colors">My Account</button></li>
               <li>

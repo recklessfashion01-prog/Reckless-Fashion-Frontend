@@ -231,11 +231,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       <section className="border-y border-white/10 bg-reckless-dark py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
         <div className="max-w-5xl mx-auto text-center space-y-8">
           <div className="flex items-center justify-center">
-            <img
-              src="/reckless-logo-white.png"
-              alt="RECKLESS"
-              className="h-28 sm:h-36 w-auto object-contain filter drop-shadow-[0_0_20px_rgba(255,255,255,0.18)] hover:scale-105 transition-transform duration-500"
-            />
+            <div className="h-32 sm:h-44 w-32 sm:w-44 flex items-center justify-center">
+              <img
+                src="/reckless-symbol-white.png"
+                alt="RECKLESS Emblem"
+                className="h-full w-full object-contain filter drop-shadow-[0_0_25px_rgba(255,255,255,0.25)] hover:scale-105 transition-transform duration-500 select-none"
+              />
+            </div>
           </div>
 
           <h2 className="font-bebas text-4xl sm:text-6xl md:text-7xl uppercase text-white font-extrabold tracking-wider leading-none">
@@ -264,6 +266,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <span className="font-bebas text-3xl text-white block font-bold">14 DAYS</span>
               <span className="font-mono text-[10px] text-reckless-muted uppercase">EASY EXCHANGES</span>
             </div>
+          </div>
+
+          <div className="pt-4 flex items-center justify-center">
+            <button
+              onClick={() => onNavigate('about')}
+              className="streetwear-btn-outline py-3.5 px-8 text-xs flex items-center justify-center gap-2 group hover:border-reckless-acid hover:text-reckless-acid transition-all"
+            >
+              <span>LEARN THE FULL RECKLESS STORY /// ABOUT US</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
           </div>
         </div>
       </section>

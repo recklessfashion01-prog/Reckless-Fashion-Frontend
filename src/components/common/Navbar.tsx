@@ -134,11 +134,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
                 aria-label="RECKLESS Home"
               >
                 {/* Official Logo Symbol */}
-                <div className="h-9 w-9 sm:h-11 sm:w-11 flex items-center justify-center shrink-0">
+                <div className="h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center shrink-0">
                   <img
                     src="/reckless-symbol-white.png"
-                    alt="RECKLESS Symbol"
-                    className="h-full w-full object-contain filter drop-shadow-[0_0_12px_rgba(255,255,255,0.2)] group-hover:scale-110 group-hover:drop-shadow-[0_0_16px_rgba(224,254,16,0.35)] transition-all duration-300"
+                    alt="RECKLESS Logo"
+                    className="h-full w-full object-contain filter drop-shadow-[0_0_14px_rgba(255,255,255,0.25)] group-hover:scale-105 group-hover:drop-shadow-[0_0_18px_rgba(216,255,0,0.4)] transition-all duration-300"
                   />
                 </div>
                 <div className="flex flex-col justify-center">
@@ -321,6 +321,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
                 COLLECTIONS
                 {currentPage === 'collections' && (
                   <span className="absolute bottom-0 left-0 w-full h-[2px] bg-reckless-offwhite animate-fade-in" />
+                )}
+              </button>
+
+              {/* ABOUT US */}
+              <button
+                onClick={() => {
+                  setShopDropdownOpen(false);
+                  onNavigate('about');
+                }}
+                className={`font-display text-sm tracking-widest uppercase transition-all duration-200 hover:text-white relative py-1 ${
+                  currentPage === 'about' ? 'text-white font-bold' : 'text-reckless-muted'
+                }`}
+              >
+                ABOUT US
+                {currentPage === 'about' && (
+                  <span className="absolute bottom-0 left-0 w-full h-[2px] bg-reckless-acid animate-fade-in" />
                 )}
               </button>
 
@@ -585,7 +601,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
           <div className="relative ml-0 flex flex-col w-full max-w-xs bg-reckless-dark text-reckless-offwhite p-6 shadow-2xl border-r border-white/10 overflow-y-auto">
             <div className="flex items-center justify-between pb-6 border-b border-white/10">
               <div className="flex items-center gap-3">
-                <img src="/reckless-symbol-white.png" alt="RECKLESS" className="h-9 w-9 object-contain filter drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]" />
+                <div className="h-11 w-11 flex items-center justify-center shrink-0">
+                  <img src="/reckless-symbol-white.png" alt="RECKLESS" className="h-full w-full object-contain filter drop-shadow-[0_0_10px_rgba(255,255,255,0.25)]" />
+                </div>
                 <div>
                   <span className="font-bebas text-2xl tracking-wider text-white font-black leading-none block">RECKLESS</span>
                   <span className="font-mono text-[8px] uppercase tracking-[0.25em] text-reckless-muted block mt-0.5">LOUD. YOUNG. RECKLESS.</span>
@@ -688,6 +706,20 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage }) => {
                 className="flex items-center justify-between py-3 text-left font-display text-base tracking-widest uppercase hover:text-white border-b border-white/5 text-reckless-offwhite"
               >
                 <span>COLLECTIONS</span>
+                <ChevronRight className="w-4 h-4 text-white/30" />
+              </button>
+
+              {/* ABOUT US */}
+              <button
+                onClick={() => {
+                  onNavigate('about');
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex items-center justify-between py-3 text-left font-display text-base tracking-widest uppercase hover:text-white border-b border-white/5 ${
+                  currentPage === 'about' ? 'text-reckless-acid font-bold' : 'text-reckless-offwhite'
+                }`}
+              >
+                <span>ABOUT US</span>
                 <ChevronRight className="w-4 h-4 text-white/30" />
               </button>
 

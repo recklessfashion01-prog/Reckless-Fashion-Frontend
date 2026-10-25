@@ -36,6 +36,7 @@ import { CustomerOrdersPage } from './pages/customer/CustomerOrdersPage';
 import { CustomerOrderDetailPage } from './pages/customer/CustomerOrderDetailPage';
 import { CustomerNotificationsPage } from './pages/customer/CustomerNotificationsPage';
 import { CustomerReviewsPage } from './pages/customer/CustomerReviewsPage';
+import { AboutUsPage } from './pages/customer/AboutUsPage';
 
 // Admin Pages
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -136,6 +137,9 @@ const MainApp: React.FC = () => {
         return <CustomerNotificationsPage onNavigate={navigate} />;
       case 'customer-reviews':
         return <CustomerReviewsPage onNavigate={navigate} />;
+      case 'about':
+      case 'about-us':
+        return <AboutUsPage onNavigate={navigate} />;
 
       // Admin Console
       case 'admin-dashboard':
