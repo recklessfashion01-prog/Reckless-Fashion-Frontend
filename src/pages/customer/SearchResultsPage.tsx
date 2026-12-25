@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, X, Sparkles, Filter } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { ProductCard } from '../../components/customer/ProductCard';
+import { trackSearch } from '../../utils/metaPixel';
 
 interface SearchResultsPageProps {
   query?: string;
@@ -11,6 +12,7 @@ interface SearchResultsPageProps {
 export const SearchResultsPage: React.FC<SearchResultsPageProps> = ({ query = '', onNavigate }) => {
   const { products } = useInventory();
   const [searchTerm, setSearchTerm] = useState(query);
+  const lastTrackedQueryRef = useRef<string>('');
 
   const popularTags = ['HOODIE', 'OVERSIZED', 'CARGO', 'DROP 01', 'CHAIN', 'ACID WASH', 'TEE'];
 
@@ -30,6 +32,22 @@ export const SearchResultsPage: React.FC<SearchResultsPageProps> = ({ query = ''
       );
     });
   }, [products, searchTerm]);
+
+  // Debounced Meta Pixel Search event
+  useEffect(() => {
+    const normalized = searchTerm.trim();
+    if (normalized.length < 2 || normalized.toLowerCase() === lastTrackedQueryRef.current) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      lastTrackedQueryRef.current = normalized.toLowerCase();
+      trackSearch(
+        normalized,
+        results.map((p) => p.id)
+      );
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, results]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">

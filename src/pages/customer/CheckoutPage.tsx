@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ShieldCheck, Truck, ArrowRight, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { useStore } from '../../context/StoreContext';
@@ -7,6 +7,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { useAuth } from '../../context/AuthContext';
 import { ShippingAddress, OrderItem } from '../../types/order';
 import { ALL_GOVERNORATE_NAMES, getDistrictsForGovernorate } from '../../data/egyptLocations';
+import { trackInitiateCheckout, trackPurchase } from '../../utils/metaPixel';
 
 interface CheckoutPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -28,6 +29,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
   const [apartmentFloor, setApartmentFloor] = useState('Apt 402, 4th Floor');
   const [notes, setNotes] = useState('Please call 15 minutes prior to delivery.');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const hasTrackedCheckoutRef = useRef(false);
+
+  // Track Meta Pixel InitiateCheckout once per checkout session
+  useEffect(() => {
+    if (!hasTrackedCheckoutRef.current && cart.length > 0) {
+      hasTrackedCheckoutRef.current = true;
+      trackInitiateCheckout(cart, grandTotal);
+    }
+  }, [cart, grandTotal]);
 
   // Check for previous cancelled or failed delivery orders
   const previousFailedOrders = orders.filter(
@@ -148,6 +158,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onNavigate }) => {
 
       // Automatically decrement stock
       await decrementStockForOrder(orderItems);
+
+      // Track Meta Pixel Purchase conversion
+      trackPurchase({
+        orderId: newOrder.id,
+        items: orderItems,
+        total: grandTotal,
+      });
 
       // Customer notification
       addNotification({

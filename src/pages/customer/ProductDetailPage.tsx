@@ -26,6 +26,7 @@ import { productService } from '../../services/productService';
 import { useStore } from '../../context/StoreContext';
 import { useInventory } from '../../context/InventoryContext';
 import { useAuth } from '../../context/AuthContext';
+import { trackViewContent } from '../../utils/metaPixel';
 
 interface ProductDetailPageProps {
   slug: string;
@@ -59,6 +60,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
         // Track customer interest / product view (only once per unique product visit)
         if (hasTrackedViewRef.current !== p.id) {
           hasTrackedViewRef.current = p.id;
+          trackViewContent({
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            price: p.price,
+            salePrice: p.salePrice,
+          });
           productService.recordProductView(p.id, {
             userId: user?.id,
             userName: user?.name,

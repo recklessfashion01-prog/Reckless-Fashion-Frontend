@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { StoreProvider } from './context/StoreContext';
 import { OrderProvider } from './context/OrderContext';
 import { InventoryProvider } from './context/InventoryContext';
+import { trackPageView } from './utils/metaPixel';
 
 // Common Components
 import { AnnouncementBar } from './components/common/AnnouncementBar';
@@ -71,6 +72,18 @@ const MainApp: React.FC = () => {
   const currentPage = navState.page;
   const params = navState.params || {};
   const isAdminView = currentPage.startsWith('admin');
+  const isInitialPageLoadRef = useRef(true);
+
+  // Track Meta Pixel PageView on client-side customer route transitions
+  useEffect(() => {
+    if (isInitialPageLoadRef.current) {
+      isInitialPageLoadRef.current = false;
+      return;
+    }
+    if (!isAdminView) {
+      trackPageView();
+    }
+  }, [currentPage, isAdminView, params.slug, params.category, params.query]);
 
   // Automatic redirect guard when logging out or unauthenticated
   useEffect(() => {

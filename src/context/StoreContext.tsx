@@ -6,6 +6,7 @@ import { storage, STORAGE_KEYS } from '../services/api';
 import { adminService } from '../services/adminService';
 import { productService } from '../services/productService';
 import { useAuth } from './AuthContext';
+import { trackAddToCart, trackAddToWishlist, trackViewContent } from '../utils/metaPixel';
 
 export interface ToastMessage {
   id: string;
@@ -189,6 +190,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setCart((prev) => [...prev, newItem]);
     }
 
+    trackAddToCart({
+      productId: product.id,
+      productName: product.name,
+      category: product.category,
+      unitPrice: product.salePrice || variant.priceOverride || product.price,
+      quantity,
+    });
+
     showToast('Added to Bag', `${product.name} (${colorName} / ${size}) added to your bag.`, 'success');
     setIsCartOpen(true);
     return true;
@@ -231,6 +240,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Wishlist actions
   const toggleWishlist = (productId: string) => {
+    const alreadySaved = wishlist.includes(productId);
+    if (!alreadySaved) {
+      trackAddToWishlist(productId);
+    }
     setWishlist((prev) => {
       const exists = prev.includes(productId);
       if (exists) {
@@ -293,7 +306,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   // Quick view
-  const openQuickView = (product: Product) => setQuickViewProduct(product);
+  const openQuickView = (product: Product) => {
+    trackViewContent({
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      price: product.price,
+      salePrice: product.salePrice,
+    });
+    setQuickViewProduct(product);
+  };
   const closeQuickView = () => setQuickViewProduct(null);
 
   // Notifications
