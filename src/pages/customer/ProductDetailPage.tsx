@@ -13,6 +13,8 @@ import {
   ChevronDown,
   ChevronUp,
   Share2,
+  Link2,
+  Check,
   AlertCircle,
   MessageSquare,
 } from 'lucide-react';
@@ -27,6 +29,7 @@ import { useStore } from '../../context/StoreContext';
 import { useInventory } from '../../context/InventoryContext';
 import { useAuth } from '../../context/AuthContext';
 import { trackViewContent } from '../../utils/metaPixel';
+import { resetDocumentTitle, shareProduct } from '../../utils/navigation';
 
 interface ProductDetailPageProps {
   slug: string;
@@ -39,6 +42,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
   const { user } = useAuth();
 
   const [product, setProduct] = useState<Product | undefined>(undefined);
+  const [isLoadingProduct, setIsLoadingProduct] = useState<boolean>(true);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [selectedSize, setSelectedSize] = useState<ProductSize>('M');
   const [quantity, setQuantity] = useState<number>(1);
@@ -48,9 +53,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
   // Accordion open states
   const [openAccordion, setOpenAccordion] = useState<string>('description');
   const hasTrackedViewRef = useRef<string | null>(null);
+  const copiedTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
+    let isCancelled = false;
+    setIsLoadingProduct(true);
+    setCopiedLink(false);
+
     productService.getProductBySlug(slug).then((p) => {
+      if (isCancelled) return;
+
       if (p) {
         setProduct(p);
         setSelectedColor(p.colors[0]?.name || '');
@@ -74,14 +86,70 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
             source: 'Product Detail Storefront',
           }).catch(() => {});
         }
+      } else {
+        setProduct(undefined);
       }
+
+      setIsLoadingProduct(false);
     });
+
+    return () => {
+      isCancelled = true;
+    };
   }, [slug, user?.id]);
 
-  if (!product) {
+  // Update browser tab title for the active product
+  useEffect(() => {
+    if (product?.name) {
+      document.title = `${product.name} — RECKLESS`;
+    }
+    return () => {
+      resetDocumentTitle();
+    };
+  }, [product?.name]);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimeoutRef.current) {
+        window.clearTimeout(copiedTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  if (isLoadingProduct) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center font-mono">
         <p className="text-reckless-muted">LOADING PRODUCT ARCHIVE...</p>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-24 text-center font-mono space-y-6">
+        <AlertCircle className="w-10 h-10 text-reckless-accent mx-auto" />
+        <div className="space-y-2">
+          <h1 className="font-display font-black text-2xl uppercase tracking-wider text-white">
+            PRODUCT NOT FOUND
+          </h1>
+          <p className="text-xs text-reckless-muted">
+            This piece may have been removed or the link is no longer valid.
+          </p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <button
+            onClick={() => onNavigate('shop')}
+            className="streetwear-btn-primary px-6 py-3 text-xs tracking-widest"
+          >
+            BROWSE SHOP
+          </button>
+          <button
+            onClick={() => onNavigate('home')}
+            className="streetwear-btn-outline px-6 py-3 text-xs tracking-widest"
+          >
+            BACK TO HOME
+          </button>
+        </div>
       </div>
     );
   }
@@ -98,12 +166,37 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
-    addToCart(product, selectedColor, selectedColorObj.hex, selectedSize, quantity);
+    addToCart(product, selectedColor, selectedColorObj?.hex || '#000000', selectedSize, quantity);
   };
 
-  const handleShare = () => {
-    navigator.clipboard?.writeText(window.location.href);
-    showToast('Link Copied', 'Product link copied to your clipboard!', 'info');
+  const triggerCopiedIndicator = () => {
+    setCopiedLink(true);
+    if (copiedTimeoutRef.current) {
+      window.clearTimeout(copiedTimeoutRef.current);
+    }
+    copiedTimeoutRef.current = window.setTimeout(() => {
+      setCopiedLink(false);
+    }, 2500);
+  };
+
+  const handleCopyLink = async () => {
+    const result = await shareProduct(product, { preferNativeShare: false });
+    if (result.status === 'copied') {
+      triggerCopiedIndicator();
+      showToast('Link Copied', 'Direct product link copied — ready to paste in your post!', 'success');
+    } else {
+      showToast('Copy Failed', 'Could not copy link automatically. Copy it from the address bar.', 'error');
+    }
+  };
+
+  const handleShare = async () => {
+    const result = await shareProduct(product, { preferNativeShare: true });
+    if (result.status === 'copied') {
+      triggerCopiedIndicator();
+      showToast('Link Copied', 'Direct product link copied — ready to paste in your post!', 'success');
+    } else if (result.status === 'failed') {
+      showToast('Share Failed', 'Could not share or copy link automatically.', 'error');
+    }
   };
 
   // Approved reviews for customer view (admin moderates visibility)
@@ -130,10 +223,27 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
           <span className="text-white truncate max-w-[150px] sm:max-w-none">{product.name}</span>
         </div>
 
-        <button onClick={handleShare} className="hover:text-white flex items-center gap-1.5 transition-colors">
-          <Share2 className="w-3.5 h-3.5" />
-          <span>SHARE</span>
-        </button>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={handleCopyLink}
+            className={`flex items-center gap-1.5 transition-colors ${
+              copiedLink ? 'text-reckless-acid font-bold' : 'hover:text-white'
+            }`}
+            title="Copy direct product URL"
+          >
+            {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+            <span>{copiedLink ? 'COPIED' : 'COPY LINK'}</span>
+          </button>
+
+          <button
+            onClick={handleShare}
+            className="hover:text-white flex items-center gap-1.5 transition-colors"
+            title="Share product"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>SHARE</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Product Layout (2-Column) */}
@@ -251,8 +361,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
                     : 'border-white/20 text-reckless-offwhite hover:border-white'
                 }`}
                 aria-label="Save to wishlist"
+                title="Save to wishlist"
               >
                 <Heart className={`w-5 h-5 ${isSaved ? 'fill-current' : ''}`} />
+              </button>
+
+              <button
+                onClick={handleCopyLink}
+                className={`p-4 border transition-colors ${
+                  copiedLink
+                    ? 'border-reckless-acid text-reckless-acid bg-reckless-acid/10'
+                    : 'border-white/20 text-reckless-offwhite hover:border-white'
+                }`}
+                aria-label="Copy product share link"
+                title="Copy direct product link"
+              >
+                {copiedLink ? <Check className="w-5 h-5" /> : <Share2 className="w-5 h-5" />}
               </button>
             </div>
 

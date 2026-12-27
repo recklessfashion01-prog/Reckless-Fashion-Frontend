@@ -17,7 +17,10 @@ import {
   Sparkles,
   Layers,
   X,
+  Link2,
+  Check,
 } from 'lucide-react';
+import { shareProduct } from '../../utils/navigation';
 
 interface AdminProductsPageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -36,6 +39,20 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
   const [productModalOpen, setProductModalOpen] = useState(initialAction === 'new');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [matrixProduct, setMatrixProduct] = useState<Product | null>(null);
+  const [copiedProductId, setCopiedProductId] = useState<string | null>(null);
+
+  const handleCopyProductLink = async (product: Product) => {
+    const result = await shareProduct(product, { preferNativeShare: false });
+    if (result.status === 'copied') {
+      setCopiedProductId(product.id);
+      showToast('Product Link Copied', `${product.name} direct link copied for sharing!`, 'success');
+      window.setTimeout(() => {
+        setCopiedProductId((current) => (current === product.id ? null : current));
+      }, 2000);
+    } else {
+      showToast('Copy Failed', 'Could not copy product link.', 'error');
+    }
+  };
 
   React.useEffect(() => {
     refreshCategories();
@@ -216,6 +233,21 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                         </button>
                       </td>
                       <td className="p-3.5 text-right whitespace-nowrap space-x-2">
+                        <button
+                          onClick={() => handleCopyProductLink(product)}
+                          className={`p-1.5 border transition-colors ${
+                            copiedProductId === product.id
+                              ? 'border-reckless-acid bg-reckless-acid text-black'
+                              : 'border-white/20 hover:border-reckless-acid hover:text-reckless-acid text-white'
+                          }`}
+                          title="Copy Direct Product Link for Posts"
+                        >
+                          {copiedProductId === product.id ? (
+                            <Check className="w-3.5 h-3.5" />
+                          ) : (
+                            <Link2 className="w-3.5 h-3.5" />
+                          )}
+                        </button>
                         <button
                           onClick={() => setMatrixProduct(product)}
                           className="px-2.5 py-1.5 border border-reckless-acid/40 text-reckless-acid hover:bg-reckless-acid hover:text-black transition-colors uppercase text-[10px] font-bold"

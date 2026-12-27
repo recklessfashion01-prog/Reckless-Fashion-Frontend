@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { X, Heart, ShieldCheck, ArrowRight, Eye } from 'lucide-react';
+import { X, Heart, ShieldCheck, ArrowRight, Eye, Share2 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ProductSize } from '../../types/product';
+import { shareProduct } from '../../utils/navigation';
 
 interface QuickViewModalProps {
   onNavigate: (page: string, params?: any) => void;
 }
 
 export const QuickViewModal: React.FC<QuickViewModalProps> = ({ onNavigate }) => {
-  const { quickViewProduct, closeQuickView, addToCart, toggleWishlist, isInWishlist } = useStore();
+  const { quickViewProduct, closeQuickView, addToCart, toggleWishlist, isInWishlist, showToast } = useStore();
 
   if (!quickViewProduct) return null;
 
@@ -209,8 +210,25 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ onNavigate }) =>
                     isSaved ? 'border-reckless-accent text-reckless-accent bg-reckless-accent/10' : 'border-white/20 text-reckless-offwhite hover:border-white'
                   }`}
                   aria-label="Save item"
+                  title="Save to wishlist"
                 >
                   <Heart className={`w-5 h-5 ${isSaved ? 'fill-current' : ''}`} />
+                </button>
+
+                <button
+                  onClick={async () => {
+                    const result = await shareProduct(product, { preferNativeShare: false });
+                    if (result.status === 'copied') {
+                      showToast('Link Copied', `Direct link for ${product.name} copied!`, 'success');
+                    } else {
+                      showToast('Copy Failed', 'Could not copy product link.', 'error');
+                    }
+                  }}
+                  className="p-4 border border-white/20 text-reckless-offwhite hover:border-white hover:text-reckless-acid transition-colors"
+                  aria-label="Copy product link"
+                  title="Copy direct product link"
+                >
+                  <Share2 className="w-5 h-5" />
                 </button>
               </div>
 

@@ -4,6 +4,11 @@ import { StoreProvider } from './context/StoreContext';
 import { OrderProvider } from './context/OrderContext';
 import { InventoryProvider } from './context/InventoryContext';
 import { trackPageView } from './utils/metaPixel';
+import {
+  NavigationState,
+  buildUrlFromNavState,
+  parseUrlToNavState,
+} from './utils/navigation';
 
 // Common Components
 import { AnnouncementBar } from './components/common/AnnouncementBar';
@@ -55,19 +60,47 @@ import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 import { AdminProductInterestPage } from './pages/admin/AdminProductInterestPage';
 import { SuperAdminPage } from './pages/admin/SuperAdminPage';
 
-interface NavigationState {
-  page: string;
-  params?: any;
-}
-
 const MainApp: React.FC = () => {
-  const [navState, setNavState] = useState<NavigationState>({ page: 'home' });
+  const [navState, setNavState] = useState<NavigationState>(() => parseUrlToNavState());
   const { user, isAdmin } = useAuth();
 
   const navigate = (page: string, params: any = {}) => {
+    const nextUrl = buildUrlFromNavState(page, params);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    const isAuthGatedOrEphemeral =
+      page.startsWith('admin') ||
+      page.startsWith('customer-') ||
+      page === 'order-confirmation';
+
+    if (isAuthGatedOrEphemeral) {
+      if (currentUrl !== nextUrl) {
+        window.history.replaceState({ page, params }, '', nextUrl);
+      }
+    } else if (currentUrl !== nextUrl) {
+      window.history.pushState({ page, params }, '', nextUrl);
+    }
+
     setNavState({ page, params });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Sync browser Back / Forward navigation with app state
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (event.state && typeof event.state.page === 'string') {
+        setNavState({
+          page: event.state.page,
+          params: event.state.params || {},
+        });
+      } else {
+        setNavState(parseUrlToNavState());
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const currentPage = navState.page;
   const params = navState.params || {};

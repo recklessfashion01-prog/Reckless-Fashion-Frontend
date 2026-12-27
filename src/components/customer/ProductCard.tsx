@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Heart, Eye, ShoppingBag, Flame, Sparkles } from 'lucide-react';
+import { Heart, Eye, ShoppingBag, Flame, Sparkles, Share2, Check } from 'lucide-react';
 import { Product } from '../../types/product';
 import { useStore } from '../../context/StoreContext';
+import { shareProduct } from '../../utils/navigation';
 
 interface ProductCardProps {
   product: Product;
@@ -9,9 +10,22 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate }) => {
-  const { toggleWishlist, isInWishlist, openQuickView, addToCart } = useStore();
+  const { toggleWishlist, isInWishlist, openQuickView, addToCart, showToast } = useStore();
   const [isHovered, setIsHovered] = useState(false);
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleShareClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const result = await shareProduct(product, { preferNativeShare: false });
+    if (result.status === 'copied') {
+      setCopiedLink(true);
+      showToast('Link Copied', `Direct link for ${product.name} copied!`, 'success');
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } else {
+      showToast('Copy Failed', 'Could not copy product link.', 'error');
+    }
+  };
 
   const isSaved = isInWishlist(product.id);
   const totalStock = product.variants.reduce((sum, v) => sum + v.stock, 0);
@@ -109,6 +123,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate })
             aria-label="Quick View"
           >
             <Eye className="w-4 h-4" />
+          </button>
+
+          {/* Copy / Share Product Link Button */}
+          <button
+            onClick={handleShareClick}
+            className={`w-9 h-9 border flex items-center justify-center transition-all ${
+              copiedLink
+                ? 'bg-reckless-acid border-reckless-acid text-black'
+                : 'bg-black/70 border-white/20 text-reckless-offwhite hover:border-white hover:text-white'
+            }`}
+            aria-label="Copy product link"
+            title="Copy direct product link"
+          >
+            {copiedLink ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
           </button>
         </div>
 
