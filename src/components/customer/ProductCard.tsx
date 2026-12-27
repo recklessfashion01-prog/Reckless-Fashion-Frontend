@@ -65,6 +65,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate })
           alt={product.name}
           className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
           loading="lazy"
+          decoding="async"
         />
 
         {/* Badges Overlay */}

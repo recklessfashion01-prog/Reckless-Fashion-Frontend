@@ -21,16 +21,43 @@ interface InventoryContextType {
 
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
+const CACHE_KEYS = {
+  PRODUCTS: 'reckless_cache_products_v1',
+  CATEGORIES: 'reckless_cache_categories_v1',
+  COLLECTIONS: 'reckless_cache_collections_v1',
+};
+
+function readSessionCache<T>(key: string): T[] {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeSessionCache<T>(key: string, data: T[]): void {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // Ignore private browsing / storage quota errors
+  }
+}
+
 export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [products, setProducts] = useState<Product[]>(() => readSessionCache<Product>(CACHE_KEYS.PRODUCTS));
+  const [categories, setCategories] = useState<Category[]>(() => readSessionCache<Category>(CACHE_KEYS.CATEGORIES));
+  const [collections, setCollections] = useState<Collection[]>(() => readSessionCache<Collection>(CACHE_KEYS.COLLECTIONS));
+  const [isLoading, setIsLoading] = useState<boolean>(() => readSessionCache<Product>(CACHE_KEYS.PRODUCTS).length === 0);
 
   const refreshProducts = async () => {
     try {
       const data = await productService.getProducts();
-      setProducts(data || []);
+      const list = data || [];
+      setProducts(list);
+      writeSessionCache(CACHE_KEYS.PRODUCTS, list);
     } catch (e) {
       console.warn('Could not load products from backend API:', e);
     }
@@ -39,7 +66,9 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const refreshCategories = async () => {
     try {
       const data = await productService.getCategories();
-      setCategories(data || []);
+      const list = data || [];
+      setCategories(list);
+      writeSessionCache(CACHE_KEYS.CATEGORIES, list);
     } catch (e) {
       console.warn('Could not load categories from backend API:', e);
     }
@@ -48,14 +77,18 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const refreshCollections = async () => {
     try {
       const data = await productService.getCollections();
-      setCollections(data || []);
+      const list = data || [];
+      setCollections(list);
+      writeSessionCache(CACHE_KEYS.COLLECTIONS, list);
     } catch (e) {
       console.warn('Could not load collections from backend API:', e);
     }
   };
 
   const refreshAll = async () => {
-    setIsLoading(true);
+    if (products.length === 0) {
+      setIsLoading(true);
+    }
     try {
       await Promise.all([refreshProducts(), refreshCategories(), refreshCollections()]);
     } finally {

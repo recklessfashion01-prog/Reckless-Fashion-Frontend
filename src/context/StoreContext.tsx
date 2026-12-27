@@ -74,17 +74,46 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Load backend settings and notifications on mount
+  // Load backend shipping settings on mount (with sessionStorage cache for fast repeat loads)
   useEffect(() => {
+    try {
+      const cached = sessionStorage.getItem('reckless_settings_cache_v1');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.freeShippingThreshold) setFreeShippingMin(parsed.freeShippingThreshold);
+        if (parsed.defaultShippingFee) setStandardShippingFee(parsed.defaultShippingFee);
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+
     adminService.getSettings().then((settings) => {
       if (settings) {
         if (settings.freeShippingThreshold) setFreeShippingMin(settings.freeShippingThreshold);
         if (settings.defaultShippingFee) setStandardShippingFee(settings.defaultShippingFee);
+        try {
+          sessionStorage.setItem(
+            'reckless_settings_cache_v1',
+            JSON.stringify({
+              freeShippingThreshold: settings.freeShippingThreshold,
+              defaultShippingFee: settings.defaultShippingFee,
+            })
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
       }
     }).catch((err) => console.warn('Could not load backend settings:', err));
-
-    refreshNotifications();
   }, []);
+
+  // Only fetch notifications when a user is signed in (not needed for anonymous shoppers)
+  useEffect(() => {
+    if (user) {
+      refreshNotifications();
+    } else {
+      setNotifications([]);
+    }
+  }, [user?.id]);
 
   const refreshNotifications = async () => {
     try {

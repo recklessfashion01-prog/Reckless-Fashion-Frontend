@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { StoreProvider } from './context/StoreContext';
 import { OrderProvider } from './context/OrderContext';
@@ -19,46 +19,57 @@ import { QuickViewModal } from './components/common/QuickViewModal';
 import { ToastContainer } from './components/common/ToastContainer';
 import { WhatsAppButton } from './components/common/WhatsAppButton';
 
-// Customer Pages
+// Core Entry Pages (kept eager for instant first paint on Home & shared Product links)
 import { HomePage } from './pages/customer/HomePage';
-import { ShopPage } from './pages/customer/ShopPage';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage';
-import { CollectionsPage } from './pages/customer/CollectionsPage';
-import { CollectionDetailPage } from './pages/customer/CollectionDetailPage';
-import { SearchResultsPage } from './pages/customer/SearchResultsPage';
-import { WishlistPage } from './pages/customer/WishlistPage';
-import { CartPage } from './pages/customer/CartPage';
-import { CheckoutPage } from './pages/customer/CheckoutPage';
-import { OrderConfirmationPage } from './pages/customer/OrderConfirmationPage';
-import { OrderTrackingPage } from './pages/customer/OrderTrackingPage';
-import { LoginPage } from './pages/customer/LoginPage';
-import { RegisterPage } from './pages/customer/RegisterPage';
-import { ForgotPasswordPage } from './pages/customer/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/customer/ResetPasswordPage';
-import { CustomerDashboardPage } from './pages/customer/CustomerDashboardPage';
-import { CustomerProfilePage } from './pages/customer/CustomerProfilePage';
-import { CustomerAddressesPage } from './pages/customer/CustomerAddressesPage';
-import { CustomerOrdersPage } from './pages/customer/CustomerOrdersPage';
-import { CustomerOrderDetailPage } from './pages/customer/CustomerOrderDetailPage';
-import { CustomerNotificationsPage } from './pages/customer/CustomerNotificationsPage';
-import { CustomerReviewsPage } from './pages/customer/CustomerReviewsPage';
-import { AboutUsPage } from './pages/customer/AboutUsPage';
 
-// Admin Pages
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
-import { AdminOrderDetailPage } from './pages/admin/AdminOrderDetailPage';
-import { AdminProductsPage } from './pages/admin/AdminProductsPage';
-import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
-import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
-import { AdminCollectionsPage } from './pages/admin/AdminCollectionsPage';
-import { AdminCouponsPage } from './pages/admin/AdminCouponsPage';
-import { AdminReviewsPage } from './pages/admin/AdminReviewsPage';
-import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
-import { AdminNotificationsPage } from './pages/admin/AdminNotificationsPage';
-import { AdminReportsPage } from './pages/admin/AdminReportsPage';
-import { AdminProductInterestPage } from './pages/admin/AdminProductInterestPage';
-import { SuperAdminPage } from './pages/admin/SuperAdminPage';
+// Lazy-loaded Customer Pages
+const ShopPage = lazy(() => import('./pages/customer/ShopPage').then((m) => ({ default: m.ShopPage })));
+const CollectionsPage = lazy(() => import('./pages/customer/CollectionsPage').then((m) => ({ default: m.CollectionsPage })));
+const CollectionDetailPage = lazy(() => import('./pages/customer/CollectionDetailPage').then((m) => ({ default: m.CollectionDetailPage })));
+const SearchResultsPage = lazy(() => import('./pages/customer/SearchResultsPage').then((m) => ({ default: m.SearchResultsPage })));
+const WishlistPage = lazy(() => import('./pages/customer/WishlistPage').then((m) => ({ default: m.WishlistPage })));
+const CartPage = lazy(() => import('./pages/customer/CartPage').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() => import('./pages/customer/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
+const OrderConfirmationPage = lazy(() => import('./pages/customer/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage })));
+const OrderTrackingPage = lazy(() => import('./pages/customer/OrderTrackingPage').then((m) => ({ default: m.OrderTrackingPage })));
+const LoginPage = lazy(() => import('./pages/customer/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/customer/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/customer/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('./pages/customer/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
+const CustomerDashboardPage = lazy(() => import('./pages/customer/CustomerDashboardPage').then((m) => ({ default: m.CustomerDashboardPage })));
+const CustomerProfilePage = lazy(() => import('./pages/customer/CustomerProfilePage').then((m) => ({ default: m.CustomerProfilePage })));
+const CustomerAddressesPage = lazy(() => import('./pages/customer/CustomerAddressesPage').then((m) => ({ default: m.CustomerAddressesPage })));
+const CustomerOrdersPage = lazy(() => import('./pages/customer/CustomerOrdersPage').then((m) => ({ default: m.CustomerOrdersPage })));
+const CustomerOrderDetailPage = lazy(() => import('./pages/customer/CustomerOrderDetailPage').then((m) => ({ default: m.CustomerOrderDetailPage })));
+const CustomerNotificationsPage = lazy(() => import('./pages/customer/CustomerNotificationsPage').then((m) => ({ default: m.CustomerNotificationsPage })));
+const CustomerReviewsPage = lazy(() => import('./pages/customer/CustomerReviewsPage').then((m) => ({ default: m.CustomerReviewsPage })));
+const AboutUsPage = lazy(() => import('./pages/customer/AboutUsPage').then((m) => ({ default: m.AboutUsPage })));
+
+// Lazy-loaded Admin Pages (never downloaded by regular shoppers)
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })));
+const AdminOrderDetailPage = lazy(() => import('./pages/admin/AdminOrderDetailPage').then((m) => ({ default: m.AdminOrderDetailPage })));
+const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage })));
+const AdminInventoryPage = lazy(() => import('./pages/admin/AdminInventoryPage').then((m) => ({ default: m.AdminInventoryPage })));
+const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })));
+const AdminCollectionsPage = lazy(() => import('./pages/admin/AdminCollectionsPage').then((m) => ({ default: m.AdminCollectionsPage })));
+const AdminCouponsPage = lazy(() => import('./pages/admin/AdminCouponsPage').then((m) => ({ default: m.AdminCouponsPage })));
+const AdminReviewsPage = lazy(() => import('./pages/admin/AdminReviewsPage').then((m) => ({ default: m.AdminReviewsPage })));
+const AdminCustomersPage = lazy(() => import('./pages/admin/AdminCustomersPage').then((m) => ({ default: m.AdminCustomersPage })));
+const AdminNotificationsPage = lazy(() => import('./pages/admin/AdminNotificationsPage').then((m) => ({ default: m.AdminNotificationsPage })));
+const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage })));
+const AdminProductInterestPage = lazy(() => import('./pages/admin/AdminProductInterestPage').then((m) => ({ default: m.AdminProductInterestPage })));
+const SuperAdminPage = lazy(() => import('./pages/admin/SuperAdminPage').then((m) => ({ default: m.SuperAdminPage })));
+
+const PageLoader: React.FC = () => (
+  <div className="max-w-7xl mx-auto px-4 py-24 text-center font-mono">
+    <div className="inline-flex items-center gap-2 text-xs text-reckless-muted uppercase tracking-widest">
+      <span className="w-2 h-2 rounded-full bg-reckless-acid animate-ping" />
+      <span>LOADING...</span>
+    </div>
+  </div>
+);
 
 const MainApp: React.FC = () => {
   const [navState, setNavState] = useState<NavigationState>(() => parseUrlToNavState());
@@ -233,7 +244,9 @@ const MainApp: React.FC = () => {
       )}
 
       {/* Main Viewport */}
-      <main className="flex-1">{renderCurrentView()}</main>
+      <main className="flex-1">
+        <Suspense fallback={<PageLoader />}>{renderCurrentView()}</Suspense>
+      </main>
 
       {/* If in customer view, render footer */}
       {!isAdminView && <Footer onNavigate={navigate} />}

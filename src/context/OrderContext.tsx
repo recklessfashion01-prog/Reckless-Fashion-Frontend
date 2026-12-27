@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Order, OrderStatus, CallResult } from '../types/order';
 import { orderService } from '../services/orderService';
+import { useAuth } from './AuthContext';
 
 interface OrderContextType {
   orders: Order[];
@@ -38,8 +39,9 @@ interface OrderContextType {
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
 export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const refreshOrders = async () => {
     setIsLoading(true);
@@ -53,9 +55,14 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  // Only fetch orders when a user is authenticated (avoids loading all store orders for anonymous visitors)
   useEffect(() => {
-    refreshOrders();
-  }, []);
+    if (user) {
+      refreshOrders();
+    } else {
+      setOrders([]);
+    }
+  }, [user?.id]);
 
   const createOrder = async (
     orderData: Omit<Order, 'id' | 'createdAt' | 'updatedAt' | 'callHistory' | 'timeline' | 'paymentStatus' | 'internalNotes'>

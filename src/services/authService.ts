@@ -5,7 +5,10 @@ export const authService = {
   getCurrentUser: async (): Promise<User | null> => {
     try {
       const storedEmail = storage.get<string | null>(STORAGE_KEYS.CURRENT_USER_EMAIL, null);
-      const url = storedEmail ? `/auth/me?email=${encodeURIComponent(storedEmail)}` : '/auth/me';
+      if (!storedEmail) {
+        return null;
+      }
+      const url = `/auth/me?email=${encodeURIComponent(storedEmail)}`;
       const user = await apiFetch<User>(url);
       if (user?.email) {
         storage.set(STORAGE_KEYS.CURRENT_USER_EMAIL, user.email);

@@ -23,8 +23,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         {/* Background Editorial Imagery with Grain & Gradient Overlay */}
         <div className="absolute inset-0 z-0">
           <img
-            src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=2000&q=85"
+            src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1400&q=75&fm=webp"
             alt="RECKLESS Streetwear Drop"
+            fetchPriority="high"
+            decoding="async"
             className="w-full h-full object-cover object-center filter brightness-60 contrast-110 scale-105 animate-float"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-reckless-black via-black/40 to-black/60" />
@@ -117,6 +119,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <img
                 src={cat.image}
                 alt={cat.name}
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-700 ease-out filter brightness-75 group-hover:brightness-90"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
@@ -168,8 +172,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative aspect-[16/9] md:aspect-[21/9] bg-reckless-dark border border-white/20 overflow-hidden flex items-center p-6 sm:p-12 md:p-16">
           <img
-            src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1800&q=80"
+            src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1400&q=75&fm=webp"
             alt="DROP 01 NO RULES"
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover filter brightness-50 contrast-125"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent" />
@@ -235,6 +241,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <img
                 src="/reckless-symbol-white.png"
                 alt="RECKLESS Emblem"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-contain filter drop-shadow-[0_0_25px_rgba(255,255,255,0.25)] hover:scale-105 transition-transform duration-500 select-none"
               />
             </div>

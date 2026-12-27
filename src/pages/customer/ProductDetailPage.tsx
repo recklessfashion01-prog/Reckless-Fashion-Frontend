@@ -41,11 +41,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
   const { addToCart, toggleWishlist, isInWishlist, showToast } = useStore();
   const { user } = useAuth();
 
-  const [product, setProduct] = useState<Product | undefined>(undefined);
-  const [isLoadingProduct, setIsLoadingProduct] = useState<boolean>(true);
+  const cachedProduct = products.find(
+    (p) => p.slug.toLowerCase() === slug.toLowerCase() || p.id.toLowerCase() === slug.toLowerCase()
+  );
+
+  const [product, setProduct] = useState<Product | undefined>(cachedProduct);
+  const [isLoadingProduct, setIsLoadingProduct] = useState<boolean>(!cachedProduct);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
-  const [selectedColor, setSelectedColor] = useState<string>('');
-  const [selectedSize, setSelectedSize] = useState<ProductSize>('M');
+  const [selectedColor, setSelectedColor] = useState<string>(cachedProduct?.colors[0]?.name || '');
+  const [selectedSize, setSelectedSize] = useState<ProductSize>(cachedProduct?.sizes[0] || 'M');
   const [quantity, setQuantity] = useState<number>(1);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState<boolean>(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
@@ -54,20 +58,40 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
   const [openAccordion, setOpenAccordion] = useState<string>('description');
   const hasTrackedViewRef = useRef<string | null>(null);
   const copiedTimeoutRef = useRef<number | null>(null);
+  const userRef = useRef(user);
+  userRef.current = user;
 
+  // Hydrate immediately from in-memory inventory if already available, then silently refresh from API
   useEffect(() => {
     let isCancelled = false;
-    setIsLoadingProduct(true);
+    const match = products.find(
+      (p) => p.slug.toLowerCase() === slug.toLowerCase() || p.id.toLowerCase() === slug.toLowerCase()
+    );
+
     setCopiedLink(false);
+    if (match) {
+      setProduct(match);
+      setSelectedColor(match.colors[0]?.name || '');
+      setSelectedSize(match.sizes[0] || 'M');
+      setQuantity(1);
+      setIsLoadingProduct(false);
+    } else {
+      setProduct(undefined);
+      setIsLoadingProduct(true);
+    }
 
     productService.getProductBySlug(slug).then((p) => {
       if (isCancelled) return;
 
       if (p) {
         setProduct(p);
-        setSelectedColor(p.colors[0]?.name || '');
-        setSelectedSize(p.sizes[0] || 'M');
-        setQuantity(1);
+        setSelectedColor((prev) =>
+          p.colors.some((c) => c.name === prev) ? prev : p.colors[0]?.name || ''
+        );
+        setSelectedSize((prev) => (p.sizes.includes(prev) ? prev : p.sizes[0] || 'M'));
+        if (!match) {
+          setQuantity(1);
+        }
 
         // Track customer interest / product view (only once per unique product visit)
         if (hasTrackedViewRef.current !== p.id) {
@@ -80,13 +104,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
             salePrice: p.salePrice,
           });
           productService.recordProductView(p.id, {
-            userId: user?.id,
-            userName: user?.name,
-            userEmail: user?.email,
+            userId: userRef.current?.id,
+            userName: userRef.current?.name,
+            userEmail: userRef.current?.email,
             source: 'Product Detail Storefront',
           }).catch(() => {});
         }
-      } else {
+      } else if (!match) {
         setProduct(undefined);
       }
 
@@ -96,7 +120,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, onNa
     return () => {
       isCancelled = true;
     };
-  }, [slug, user?.id]);
+  }, [slug]);
 
   // Update browser tab title for the active product
   useEffect(() => {
